@@ -1,0 +1,6 @@
+{
+  "name": "ShopVerse",
+  "description": "ShopVerse — A premium dark-minimal multi-category e-commerce storefront.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

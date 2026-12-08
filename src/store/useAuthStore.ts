@@ -1,0 +1,97 @@
+import { create } from 'zustand';
+import { api, setInMemoryAuthToken } from '../lib/api';
+import { UserRole } from '../shared/contracts';
+import { useShopStore } from './useStore';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+}
+
+interface AuthStoreState {
+  user: AuthUser | null;
+  initialized: boolean;
+  fetchMe: () => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthUser>;
+  signup: (name: string, email: string, password: string) => Promise<AuthUser>;
+  claimAdmin: (name: string, email: string, password: string) => Promise<AuthUser>;
+  logout: () => Promise<void>;
+}
+
+async function mergeGuestCartAfterAuth() {
+  const guestItems = useShopStore.getState().cartItems;
+  try {
+    const res = await api
+      .post('cart/merge', { json: { items: guestItems } })
+      .json<{ items: Array<{ productId: string; variantName: string; quantity: number }> }>();
+    useShopStore.getState().replaceCartFromServer(res.items);
+  } catch {
+    // Non-fatal if cart merge fails
+  }
+}
+
+export const useAuthStore = create<AuthStoreState>((set) => ({
+  user: null,
+  initialized: false,
+
+  fetchMe: async () => {
+    try {
+      const res = await api.get('auth/me').json<{ user: AuthUser | null }>();
+      set({ user: res.user, initialized: true });
+      if (res.user) {
+        try {
+          const cartRes = await api
+            .get('cart')
+            .json<{ items: Array<{ productId: string; variantName: string; quantity: number }> }>();
+          if (cartRes.items.length > 0) {
+            useShopStore.getState().replaceCartFromServer(cartRes.items);
+          }
+        } catch {
+          // ignore
+        }
+      }
+    } catch {
+      set({ user: null, initialized: true });
+    }
+  },
+
+  login: async (email, password) => {
+    const res = await api
+      .post('auth/login', { json: { email, password } })
+      .json<{ user: AuthUser; token: string }>();
+    setInMemoryAuthToken(res.token);
+    set({ user: res.user, initialized: true });
+    await mergeGuestCartAfterAuth();
+    return res.user;
+  },
+
+  signup: async (name, email, password) => {
+    const res = await api
+      .post('auth/signup', { json: { name, email, password } })
+      .json<{ user: AuthUser; token: string }>();
+    setInMemoryAuthToken(res.token);
+    set({ user: res.user, initialized: true });
+    await mergeGuestCartAfterAuth();
+    return res.user;
+  },
+
+  claimAdmin: async (name, email, password) => {
+    const res = await api
+      .post('auth/claim-admin', { json: { name, email, password } })
+      .json<{ user: AuthUser; token: string }>();
+    setInMemoryAuthToken(res.token);
+    set({ user: res.user, initialized: true });
+    return res.user;
+  },
+
+  logout: async () => {
+    try {
+      await api.post('auth/logout');
+    } finally {
+      setInMemoryAuthToken(null);
+      set({ user: null });
+    }
+  },
+}));
