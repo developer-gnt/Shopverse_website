@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { api, setInMemoryAuthToken } from '../lib/api';
+import { api, setAuthenticatedSession, setInMemoryAuthToken } from '../lib/api';
 import { UserRole } from '../shared/contracts';
 import { useShopStore } from './useStore';
 
@@ -27,6 +27,10 @@ async function mergeGuestCartAfterAuth() {
       .post('cart/merge', { json: { items: guestItems } })
       .json<{ items: Array<{ productId: string; variantName: string; quantity: number }> }>();
     useShopStore.getState().replaceCartFromServer(res.items);
+    const wlRes = await api.get('wishlist').json<{ productIds: string[] }>();
+    if (wlRes.productIds.length > 0) {
+      useShopStore.getState().replaceWishlistFromServer(wlRes.productIds);
+    }
   } catch {
     // Non-fatal if cart merge fails
   }
@@ -39,6 +43,7 @@ export const useAuthStore = create<AuthStoreState>((set) => ({
   fetchMe: async () => {
     try {
       const res = await api.get('auth/me').json<{ user: AuthUser | null }>();
+      setAuthenticatedSession(Boolean(res.user));
       set({ user: res.user, initialized: true });
       if (res.user) {
         try {
@@ -47,6 +52,10 @@ export const useAuthStore = create<AuthStoreState>((set) => ({
             .json<{ items: Array<{ productId: string; variantName: string; quantity: number }> }>();
           if (cartRes.items.length > 0) {
             useShopStore.getState().replaceCartFromServer(cartRes.items);
+          }
+          const wlRes = await api.get('wishlist').json<{ productIds: string[] }>();
+          if (wlRes.productIds.length > 0) {
+            useShopStore.getState().replaceWishlistFromServer(wlRes.productIds);
           }
         } catch {
           // ignore
@@ -91,6 +100,7 @@ export const useAuthStore = create<AuthStoreState>((set) => ({
       await api.post('auth/logout');
     } finally {
       setInMemoryAuthToken(null);
+      setAuthenticatedSession(false);
       set({ user: null });
     }
   },

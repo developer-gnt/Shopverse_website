@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { api, getInMemoryAuthToken } from '../lib/api';
+import { api, getInMemoryAuthToken, isAuthenticatedSession } from '../lib/api';
 import { PromoRecord } from '../shared/contracts';
 
 export interface CartLineItem {
@@ -17,6 +17,7 @@ interface ShopStoreState {
   updateCartQty: (productId: string, variantName: string, quantity: number) => void;
   removeFromCart: (productId: string, variantName: string) => void;
   replaceCartFromServer: (items: CartLineItem[]) => void;
+  replaceWishlistFromServer: (productIds: string[]) => void;
   clearCart: () => void;
   toggleWishlist: (productId: string) => void;
   setAppliedPromo: (promo: PromoRecord | null) => void;
@@ -29,12 +30,21 @@ const INITIAL_CART: CartLineItem[] = [
 ];
 
 function syncCartItemToServer(productId: string, variantName: string, quantity: number) {
-  if (!getInMemoryAuthToken()) return;
+  if (!getInMemoryAuthToken() && !isAuthenticatedSession()) return;
   api
     .put('cart/items', { json: { productId, variantName, quantity } })
     .catch(() => {
       // ignore offline sync error
     });
+}
+
+function syncWishlistToServer(productId: string, add: boolean) {
+  if (!getInMemoryAuthToken() && !isAuthenticatedSession()) return;
+  if (add) {
+    api.post('wishlist', { json: { productId } }).catch(() => {});
+  } else {
+    api.delete(`wishlist/${encodeURIComponent(productId)}`).catch(() => {});
+  }
 }
 
 export const useShopStore = create<ShopStoreState>()(
@@ -97,17 +107,20 @@ export const useShopStore = create<ShopStoreState>()(
         set({ cartItems: items });
       },
 
+      replaceWishlistFromServer: (productIds) => {
+        set({ wishlistIds: productIds });
+      },
+
       clearCart: () => set({ cartItems: [], appliedPromo: null }),
 
       toggleWishlist: (productId) => {
-        set((state) => {
-          const exists = state.wishlistIds.includes(productId);
-          return {
-            wishlistIds: exists
-              ? state.wishlistIds.filter((id) => id !== productId)
-              : [...state.wishlistIds, productId],
-          };
-        });
+        const exists = get().wishlistIds.includes(productId);
+        set((state) => ({
+          wishlistIds: exists
+            ? state.wishlistIds.filter((id) => id !== productId)
+            : [...state.wishlistIds, productId],
+        }));
+        syncWishlistToServer(productId, !exists);
       },
 
       setAppliedPromo: (promo) => set({ appliedPromo: promo }),

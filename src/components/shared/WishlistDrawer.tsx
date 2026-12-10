@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router';
 import { Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { PRODUCTS } from '../../data/catalog';
+import { useProductsQuery } from '../../hooks/useCatalog';
 import { useShopStore } from '../../store/useStore';
 import { PriceDisplay } from '../ui/BadgesAndPricing';
 import { PrimaryButton } from '../ui/Buttons';
@@ -18,10 +18,12 @@ export function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
   const wishlistIds = useShopStore((s) => s.wishlistIds);
   const toggleWishlist = useShopStore((s) => s.toggleWishlist);
   const addToCart = useShopStore((s) => s.addToCart);
+  const { data: catalogData } = useProductsQuery({ limit: 100 });
 
   if (!open) return null;
 
-  const savedProducts = PRODUCTS.filter((p) => wishlistIds.includes(p.id));
+  const allProducts = catalogData?.products ?? [];
+  const savedProducts = allProducts.filter((p) => wishlistIds.includes(p.id));
 
   return (
     <div

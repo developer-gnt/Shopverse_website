@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { CATEGORIES, Category, Product, PRODUCTS } from '../data/catalog';
+import { Category, Product } from '../data/catalog';
 import { api } from '../lib/api';
 
 export interface ProductsQueryParams {
@@ -33,7 +33,6 @@ export function useCategoriesQuery() {
       const res = await api.get('categories').json<{ categories: Category[] }>();
       return res.categories;
     },
-    placeholderData: CATEGORIES,
   });
 }
 
@@ -63,13 +62,7 @@ export function useProductsQuery(params: ProductsQueryParams = {}) {
 
       return api.get('products', { searchParams }).json<ProductsApiResponse>();
     },
-    placeholderData: (prev) =>
-      prev ?? {
-        products: PRODUCTS,
-        total: PRODUCTS.length,
-        page: 1,
-        totalPages: 1,
-      },
+    placeholderData: (prev) => prev,
   });
 }
 
@@ -81,6 +74,5 @@ export function useProductDetailQuery(slug: string | undefined) {
       const res = await api.get(`products/${slug}`).json<{ product: Product }>();
       return res.product;
     },
-    placeholderData: () => PRODUCTS.find((p) => p.slug === slug),
   });
 }

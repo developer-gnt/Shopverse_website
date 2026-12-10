@@ -30,6 +30,8 @@ interface OrderRecord {
   }>;
 }
 
+const ADMIN_DASHBOARD_URL = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5000';
+
 export function AccountPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
@@ -60,6 +62,10 @@ export function AccountPage() {
       if (mode === 'login') {
         const loggedIn = await login(email, password);
         toast.success(`Welcome back, ${loggedIn.name}`);
+        if (loggedIn.role === 'admin') {
+          window.location.href = ADMIN_DASHBOARD_URL;
+          return;
+        }
       } else {
         const created = await signup(name, email, password);
         toast.success(`Account created for ${created.name}`);
@@ -249,7 +255,9 @@ export function AccountPage() {
                 size="sm"
                 shape="pill"
                 leftIcon={<ShieldCheck className="h-4 w-4" />}
-                onClick={() => navigate('/admin')}
+                onClick={() => {
+                  window.location.href = ADMIN_DASHBOARD_URL;
+                }}
               >
                 Admin Console
               </AdminPrimaryButton>
