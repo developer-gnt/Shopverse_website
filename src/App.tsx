@@ -15,9 +15,12 @@ import { AccountPage } from './pages/AccountPage';
 import { CartPage } from './pages/CartPage';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { CheckoutPage } from './pages/CheckoutPage';
-import { DesignSystemPreview } from './pages/DesignSystemPreview';
 import { HomePage } from './pages/HomePage';
+import { HelpCenterPage } from './pages/HelpCenterPage';
 import { InfoPage } from './pages/InfoPage';
+import { ReturnsPolicyPage } from './pages/ReturnsPolicyPage';
+import { ShippingPolicyPage } from './pages/ShippingPolicyPage';
+import { TermsOfServicePage } from './pages/TermsOfServicePage';
 import { ProductDetailsPage } from './pages/ProductDetailsPage';
 import { ProductListingPage } from './pages/ProductListingPage';
 import { TrendingPage } from './pages/TrendingPage';
@@ -71,6 +74,7 @@ function AppShell() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/categories/:categorySlug" element={<ProductListingPage />} />
           <Route path="/shop" element={<ProductListingPage />} />
           <Route path="/product/:slug" element={<ProductDetailsPage />} />
           <Route path="/cart" element={<CartPage />} />
@@ -79,33 +83,9 @@ function AppShell() {
           <Route path="/account" element={<AccountPage />} />
 
           {/* Store policy & support pages */}
-          <Route
-            path="/shipping"
-            element={
-              <InfoPage
-                title="Shipping Policy"
-                description="ShopVerse coordinates pan-India fulfillment directly through verified suppliers. Standard delivery timelines and shipping terms are confirmed at checkout."
-              />
-            }
-          />
-          <Route
-            path="/returns"
-            element={
-              <InfoPage
-                title="Returns & Refunds"
-                description="Eligible items may be returned within the configured return window in original packaging. Prepaid Razorpay refunds are processed back to the original payment method."
-              />
-            }
-          />
-          <Route
-            path="/support"
-            element={
-              <InfoPage
-                title="Help Center"
-                description="Need assistance with an order, sizing, or product specifications? Sign in to your account to view live order tracking and support updates."
-              />
-            }
-          />
+          <Route path="/shipping" element={<ShippingPolicyPage />} />
+          <Route path="/returns" element={<ReturnsPolicyPage />} />
+          <Route path="/support" element={<HelpCenterPage />} />
           <Route
             path="/privacy"
             element={
@@ -115,27 +95,7 @@ function AppShell() {
               />
             }
           />
-          <Route
-            path="/terms"
-            element={
-              <InfoPage
-                title="Terms of Service"
-                description="All orders placed on ShopVerse use prepaid Razorpay checkout. Authoritative prices and availability are verified server-side at checkout."
-              />
-            }
-          />
-
-          <Route
-            path="/design-system"
-            element={
-              <DesignSystemPreview
-                cartCount={cartCount}
-                onCartCountChange={() => {}}
-                wishlistCount={wishlistCount}
-                onWishlistCountChange={() => {}}
-              />
-            }
-          />
+          <Route path="/terms" element={<TermsOfServicePage />} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

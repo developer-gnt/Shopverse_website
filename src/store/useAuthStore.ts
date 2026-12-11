@@ -50,13 +50,9 @@ export const useAuthStore = create<AuthStoreState>((set) => ({
           const cartRes = await api
             .get('cart')
             .json<{ items: Array<{ productId: string; variantName: string; quantity: number }> }>();
-          if (cartRes.items.length > 0) {
-            useShopStore.getState().replaceCartFromServer(cartRes.items);
-          }
+          useShopStore.getState().replaceCartFromServer(cartRes.items);
           const wlRes = await api.get('wishlist').json<{ productIds: string[] }>();
-          if (wlRes.productIds.length > 0) {
-            useShopStore.getState().replaceWishlistFromServer(wlRes.productIds);
-          }
+          useShopStore.getState().replaceWishlistFromServer(wlRes.productIds);
         } catch {
           // ignore
         }

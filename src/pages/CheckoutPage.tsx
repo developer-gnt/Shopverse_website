@@ -9,7 +9,7 @@ import { Container } from '../components/layout/Container';
 import { CheckoutProgress } from '../components/shared/CheckoutProgress';
 import { OrderSummary, SummaryLineItem } from '../components/shared/OrderSummary';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
-import { FormInput } from '../components/ui/Controls';
+import { FormInput, FormSelect } from '../components/ui/Controls';
 import { EmptyState, SurfaceCard } from '../components/ui/SurfaceAndStates';
 import { useProductsQuery } from '../hooks/useCatalog';
 import { api, extractApiError } from '../lib/api';
@@ -20,6 +20,45 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useShopStore } from '../store/useStore';
 
 type ShippingAddressValues = z.infer<typeof ShippingAddressSchema>;
+
+const INDIAN_STATES = [
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chhattisgarh',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+  'Andaman and Nicobar Islands',
+  'Chandigarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi',
+  'Jammu and Kashmir',
+  'Ladakh',
+  'Lakshadweep',
+  'Puducherry',
+];
 type PrepaidMethod = 'upi' | 'card' | 'netbanking';
 
 interface CreatedOrderResponse {
@@ -87,8 +126,12 @@ export function CheckoutPage() {
   useEffect(() => {
     api
       .get('checkout/config')
-      .json<{ razorpayMode: 'live' | 'preview' }>()
-      .then((res) => setRazorpayMode(res.razorpayMode))
+      .json<{ razorpayMode?: 'live' | 'preview'; mode?: string }>()
+      .then((res) => {
+        const resolvedMode =
+          res.razorpayMode ?? (res.mode === 'live_or_test_key' ? 'live' : 'preview');
+        setRazorpayMode(resolvedMode);
+      })
       .catch(() => {});
   }, []);
 
@@ -110,19 +153,45 @@ export function CheckoutPage() {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<ShippingAddressValues>({
     resolver: zodResolver(ShippingAddressSchema),
+    mode: 'onChange',
     defaultValues: {
-      fullName: 'John Doe',
-      phone: '+91 9876543210',
-      address: 'House No. 12, Building Street',
-      city: 'Mumbai',
-      state: 'Maharashtra',
-      pincode: '400070',
+      fullName: '',
+      phone: '',
+      address: '',
+      city: '',
+      state: '',
+      pincode: '',
       saveAddress: true,
     },
   });
+
+  const watchedPincode = watch('pincode');
+
+  // Auto-populate State (and City if empty) when a valid 6-digit Indian pincode is entered
+  useEffect(() => {
+    const clean = (watchedPincode || '').trim();
+    if (!/^\d{6}$/.test(clean)) return;
+    const controller = new AbortController();
+    fetch(`https://api.postalpincode.in/pincode/${clean}`, { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: Array<{ Status?: string; PostOffice?: Array<{ State?: string; District?: string }> }> | null) => {
+        const po = data?.[0]?.Status === 'Success' ? data[0].PostOffice?.[0] : undefined;
+        if (po?.State) {
+          setValue('state', po.State, { shouldValidate: true });
+        }
+        if (po?.District && !watch('city')?.trim()) {
+          setValue('city', po.District, { shouldValidate: true });
+        }
+      })
+      .catch(() => {
+        // Ignore offline/network errors; user can select manually
+      });
+    return () => controller.abort();
+  }, [watchedPincode, setValue, watch]);
 
   // Load saved address if user is signed in
   useEffect(() => {
@@ -169,11 +238,19 @@ export function CheckoutPage() {
         })
         .json<CreatedOrderResponse>();
 
-      if (created.razorpay.mode === 'preview') {
-        // Trigger backend HMAC-SHA256 webhook verification in preview mode
+      const rzp = created.razorpay ?? {
+        id: created.order.razorpayOrderId,
+        amount: created.order.totalPaise,
+        currency: 'INR' as const,
+        mode: razorpayMode,
+        keyId: null,
+      };
+
+      if (rzp.mode === 'preview') {
+        // Trigger backend preview verification in preview mode
         const verified = await api
           .post('checkout/preview-verify', {
-            json: { razorpayOrderId: created.razorpay.id },
+            json: { razorpayOrderId: rzp.id },
           })
           .json<{ order: CreatedOrderResponse['order'] }>();
 
@@ -182,13 +259,85 @@ export function CheckoutPage() {
         setStep(3);
         toast.success(`Payment verified for order ${verified.order.orderNumber}`);
       } else {
-        // Live Razorpay Checkout mode: order stays 'pending' until backend Razorpay webhook fires
-        setConfirmedOrder(created.order);
-        clearCart();
-        setStep(3);
-        toast.success(
-          `Razorpay order ${created.razorpay.id} created. Confirmation updates via backend webhook.`
-        );
+        let RazorpayCtor = (window as unknown as {
+          Razorpay?: new (opts: Record<string, unknown>) => {
+            open: () => void;
+            on?: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
+          };
+        }).Razorpay;
+
+        if (!RazorpayCtor && typeof document !== 'undefined') {
+          await new Promise<void>((resolve) => {
+            const script = document.createElement('script');
+            script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+            script.async = true;
+            script.onload = () => resolve();
+            script.onerror = () => resolve();
+            document.body.appendChild(script);
+          });
+          RazorpayCtor = (window as unknown as {
+            Razorpay?: new (opts: Record<string, unknown>) => {
+              open: () => void;
+              on?: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
+            };
+          }).Razorpay;
+        }
+
+        if (RazorpayCtor && rzp.keyId) {
+          await new Promise<void>((resolve, reject) => {
+            const instance = new RazorpayCtor({
+              key: rzp.keyId,
+              amount: rzp.amount,
+              currency: rzp.currency,
+              name: 'ShopVerse',
+              order_id: rzp.id,
+              prefill: {
+                name: savedAddress.fullName,
+                email: authUser?.email,
+                contact: savedAddress.phone,
+              },
+              handler: async (response: {
+                razorpay_order_id: string;
+                razorpay_payment_id: string;
+                razorpay_signature: string;
+              }) => {
+                try {
+                  const verified = await api
+                    .post('checkout/verify', {
+                      json: {
+                        razorpayOrderId: response.razorpay_order_id,
+                        razorpayPaymentId: response.razorpay_payment_id,
+                        razorpaySignature: response.razorpay_signature,
+                      },
+                    })
+                    .json<{ order: CreatedOrderResponse['order'] }>();
+                  setConfirmedOrder(verified.order);
+                  clearCart();
+                  setStep(3);
+                  toast.success(`Payment verified for order ${verified.order.orderNumber}`);
+                  resolve();
+                } catch (err) {
+                  reject(err);
+                }
+              },
+              modal: {
+                ondismiss: () => reject(new Error('Payment cancelled by user')),
+              },
+            });
+            instance.on?.('payment.failed', (resp) => {
+              reject(new Error(resp?.error?.description || 'Razorpay payment failed'));
+            });
+            instance.open();
+          });
+        } else {
+          // Fallback if Razorpay SDK script is not loaded: order stays 'pending' until backend webhook fires
+          setConfirmedOrder(created.order);
+          clearCart();
+          setStep(3);
+          toast.success(
+            `Razorpay order ${rzp.id} created. Confirmation updates via backend webhook.`
+          );
+        }
       }
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -278,20 +427,33 @@ export function CheckoutPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormInput
                         label="Full Name"
+                        autoComplete="name"
+                        placeholder="Enter your full name"
                         required
                         error={errors.fullName?.message}
                         {...register('fullName')}
                       />
                       <FormInput
                         label="Phone Number"
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel"
+                        maxLength={14}
+                        placeholder="e.g. 9876543210"
                         required
                         error={errors.phone?.message}
-                        {...register('phone')}
+                        {...register('phone', {
+                          onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                            e.target.value = e.target.value.replace(/[^\d+\s-]/g, '');
+                          },
+                        })}
                       />
                     </div>
 
                     <FormInput
                       label="Address"
+                      autoComplete="street-address"
+                      placeholder="House / Flat No., Building, Street, Area"
                       required
                       error={errors.address?.message}
                       {...register('address')}
@@ -300,21 +462,41 @@ export function CheckoutPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <FormInput
                         label="City"
+                        autoComplete="address-level2"
+                        placeholder="e.g. Mumbai"
                         required
                         error={errors.city?.message}
                         {...register('city')}
                       />
-                      <FormInput
+                      <FormSelect
                         label="State"
+                        autoComplete="address-level1"
                         required
                         error={errors.state?.message}
                         {...register('state')}
-                      />
+                      >
+                        <option value="" className="bg-sv-bg text-sv-muted">
+                          Select State / UT
+                        </option>
+                        {INDIAN_STATES.map((st) => (
+                          <option key={st} value={st} className="bg-sv-bg text-sv-offwhite">
+                            {st}
+                          </option>
+                        ))}
+                      </FormSelect>
                       <FormInput
                         label="Pincode"
+                        inputMode="numeric"
+                        autoComplete="postal-code"
+                        maxLength={6}
+                        placeholder="6-digit pincode"
                         required
                         error={errors.pincode?.message}
-                        {...register('pincode')}
+                        {...register('pincode', {
+                          onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                            e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+                          },
+                        })}
                       />
                     </div>
 

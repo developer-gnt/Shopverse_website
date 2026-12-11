@@ -34,7 +34,7 @@ const HERO_SLIDES = [
     headlineAccent: 'Every Day.',
     description:
       'Studio-grade noise cancelling headphones, smart wearables, and true wireless earbuds built for focus and travel.',
-    primaryTo: '/shop?category=electronics',
+    primaryTo: '/categories/electronics',
     imageSrc: '/src/assets/images/hero_tech_collection_hd_1796639136410.jpg',
     imageAlt: 'Wireless headphones, smartwatch, and true wireless earbuds collection',
   },
@@ -45,7 +45,7 @@ const HERO_SLIDES = [
     headlineAccent: 'Your Space.',
     description:
       'Thoughtfully crafted furniture, lighting, and everyday essentials tailored for modern homes.',
-    primaryTo: '/shop?category=home-living',
+    primaryTo: '/categories/home-living',
     imageSrc: '/src/assets/images/banner_home_living_1796635678804.jpg',
     imageAlt: 'Minimalist Scandinavian oatmeal sofa in sunlit living space',
   },
@@ -79,7 +79,7 @@ export function HomePage() {
 
   const activeSlide = HERO_SLIDES[heroIndex];
   const homeCategories = useMemo(
-    () => categories.filter((cat) => cat.showInHomeRow),
+    () => categories.filter((cat) => !cat.parentId),
     [categories]
   );
 
@@ -214,7 +214,7 @@ export function HomePage() {
               <CategoryCard
                 key={cat.id}
                 name={cat.name}
-                to={`/shop?category=${cat.slug}`}
+                to={`/categories/${cat.slug}`}
                 imageSrc={cat.imageSrc}
                 visualType={cat.visualType}
                 variant="compact"
@@ -274,7 +274,7 @@ export function HomePage() {
                   <PrimaryButton
                     size="sm"
                     rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                    onClick={() => navigate('/shop?category=electronics')}
+                    onClick={() => navigate('/categories/electronics')}
                   >
                     Shop Now
                   </PrimaryButton>
@@ -301,7 +301,7 @@ export function HomePage() {
                 <div className="pt-1">
                   <button
                     type="button"
-                    onClick={() => navigate('/shop?category=home-living')}
+                    onClick={() => navigate('/categories/home-living')}
                     className="inline-flex items-center gap-1.5 rounded-full bg-sv-bg px-4 py-2 text-xs font-semibold text-sv-offwhite hover:bg-sv-surface transition-colors cursor-pointer"
                   >
                     <span>Shop Now</span>
@@ -336,10 +336,7 @@ export function HomePage() {
                 onChange={setTrendingTab}
                 items={[
                   { id: 'all', label: 'All' },
-                  { id: 'electronics', label: 'Electronics' },
-                  { id: 'fashion', label: 'Fashion' },
-                  { id: 'home-living', label: 'Home & Living' },
-                  { id: 'beauty', label: 'Beauty' },
+                  ...homeCategories.map((c) => ({ id: c.slug, label: c.name })),
                 ]}
               />
             </div>

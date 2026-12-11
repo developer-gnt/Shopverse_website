@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { ChevronRight, Minus, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Minus, Plus } from 'lucide-react';
 import { cn } from '../../lib/cn';
 
 export interface QuantitySelectorProps {
@@ -258,3 +258,62 @@ export const FormInput = React.forwardRef<HTMLInputElement, FormInputProps>(
   }
 );
 FormInput.displayName = 'FormInput';
+
+export interface FormSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+  label: string;
+  error?: string;
+  hint?: string;
+  containerClassName?: string;
+}
+
+export const FormSelect = React.forwardRef<HTMLSelectElement, FormSelectProps>(
+  ({ label, error, hint, id, className, containerClassName, required, children, ...props }, ref) => {
+    const generatedId = React.useId();
+    const selectId = id || generatedId;
+
+    return (
+      <div className={cn('flex flex-col gap-1.5', containerClassName)}>
+        <label
+          htmlFor={selectId}
+          className="text-xs font-medium text-sv-muted flex items-center gap-1"
+        >
+          <span>{label}</span>
+          {required && <span className="text-sv-accent" aria-hidden="true">*</span>}
+        </label>
+        <div className="relative">
+          <select
+            ref={ref}
+            id={selectId}
+            required={required}
+            aria-invalid={Boolean(error)}
+            className={cn(
+              'h-11 w-full appearance-none rounded-xl bg-sv-bg/80 pl-3.5 pr-9 text-sm text-sv-offwhite',
+              'border transition-colors duration-150 cursor-pointer',
+              'focus:outline-none focus:ring-2 focus:ring-sv-accent/70 focus:border-sv-accent',
+              error
+                ? 'border-red-400/70 focus:ring-red-400/50 focus:border-red-400'
+                : 'border-sv-border-strong hover:border-sv-muted/50',
+              'disabled:opacity-50 disabled:cursor-not-allowed',
+              className
+            )}
+            {...props}
+          >
+            {children}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-sv-muted"
+            aria-hidden="true"
+          />
+        </div>
+        {error ? (
+          <p className="text-xs text-red-300" role="alert">
+            {error}
+          </p>
+        ) : hint ? (
+          <p className="text-xs text-sv-muted/80">{hint}</p>
+        ) : null}
+      </div>
+    );
+  }
+);
+FormSelect.displayName = 'FormSelect';

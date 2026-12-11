@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { useCategoriesQuery } from '../../hooks/useCatalog';
 import { Container } from './Container';
 
 export interface SiteHeaderProps {
@@ -21,15 +22,6 @@ export interface SiteHeaderProps {
   onOpenWishlist?: () => void;
   onOpenCart?: () => void;
 }
-
-const CATEGORY_QUICK_LINKS = [
-  { label: 'Electronics', slug: 'electronics' },
-  { label: 'Fashion', slug: 'fashion' },
-  { label: 'Home & Living', slug: 'home-living' },
-  { label: 'Beauty', slug: 'beauty' },
-  { label: 'Sports', slug: 'sports' },
-  { label: 'Toys & Games', slug: 'toys-games' },
-];
 
 export function formatCartBadgeCount(count: number): string {
   if (count <= 0) return '0';
@@ -52,6 +44,8 @@ export function SiteHeader({
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const { data: categories = [] } = useCategoriesQuery();
+  const parentCategories = categories.filter((c) => !c.parentId);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -77,8 +71,16 @@ export function SiteHeader({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
+  const hasCategoryQuery =
+    location.pathname === '/shop' && Boolean(new URLSearchParams(location.search).get('category'));
   const isActivePath = (path: string) => {
     if (path === '/') return location.pathname === '/';
+    if (path === '/categories') {
+      return location.pathname.startsWith('/categories') || hasCategoryQuery;
+    }
+    if (path === '/shop') {
+      return location.pathname.startsWith('/shop') && !hasCategoryQuery;
+    }
     return location.pathname.startsWith(path);
   };
 
@@ -194,16 +196,30 @@ export function SiteHeader({
                     All Categories
                   </Link>
                   <div className="my-1 h-px bg-sv-border-subtle" />
-                  {CATEGORY_QUICK_LINKS.map((cat) => (
-                    <Link
-                      key={cat.slug}
-                      to={`/shop?category=${cat.slug}`}
-                      role="menuitem"
-                      className="block rounded-xl px-3 py-2 text-sm text-sv-offwhite hover:bg-sv-card transition-colors"
-                    >
-                      {cat.label}
-                    </Link>
-                  ))}
+                  {parentCategories.map((cat) => {
+                    const children = categories.filter((c) => c.parentId === cat.id);
+                    return (
+                      <div key={cat.id}>
+                        <Link
+                          to={`/categories/${cat.slug}`}
+                          role="menuitem"
+                          className="block rounded-xl px-3 py-2 text-sm text-sv-offwhite hover:bg-sv-card transition-colors"
+                        >
+                          {cat.name}
+                        </Link>
+                        {children.map((sub) => (
+                          <Link
+                            key={sub.id}
+                            to={`/categories/${cat.slug}?subcategories=${encodeURIComponent(sub.name)}`}
+                            role="menuitem"
+                            className="block rounded-xl pl-6 pr-3 py-1.5 text-xs text-sv-muted hover:bg-sv-card hover:text-sv-offwhite transition-colors"
+                          >
+                            {sub.name}
+                          </Link>
+                        ))}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>

@@ -51,6 +51,7 @@ export interface Product {
   isNewArrival?: boolean;
   isTrending?: boolean;
   imageSrc?: string;
+  images?: string[];
   visualType: VisualType;
   features: string[];
   description: string;
@@ -66,8 +67,10 @@ export interface Category {
   descriptor: string;
   productCount: number;
   imageSrc?: string;
+  images?: string[];
   visualType: VisualType;
   showInHomeRow?: boolean;
+  parentId?: string | null;
 }
 
 export const CATEGORIES: Category[] = [

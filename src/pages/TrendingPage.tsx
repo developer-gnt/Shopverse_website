@@ -4,20 +4,22 @@ import { ProductGrid } from '../components/shared/ProductGrid';
 import { SortDropdown, SortOptionValue } from '../components/shared/SortDropdown';
 import { Breadcrumbs, Tabs } from '../components/ui/Controls';
 import { EmptyState } from '../components/ui/SurfaceAndStates';
-import { useProductsQuery } from '../hooks/useCatalog';
-
-const TRENDING_TABS = [
-  { id: 'all', label: 'All Products' },
-  { id: 'electronics', label: 'Electronics' },
-  { id: 'fashion', label: 'Fashion' },
-  { id: 'home-living', label: 'Home & Living' },
-  { id: 'beauty', label: 'Beauty' },
-  { id: 'sports', label: 'Sports' },
-];
+import { useCategoriesQuery, useProductsQuery } from '../hooks/useCatalog';
 
 export function TrendingPage() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [sortBy, setSortBy] = useState<SortOptionValue>('popular');
+
+  const { data: categories = [] } = useCategoriesQuery();
+  const trendingTabs = useMemo(
+    () => [
+      { id: 'all', label: 'All Products' },
+      ...categories
+        .filter((c) => !c.parentId)
+        .map((c) => ({ id: c.slug, label: c.name })),
+    ],
+    [categories]
+  );
 
   const { data } = useProductsQuery({
     category: activeCategory === 'all' ? undefined : activeCategory,
@@ -26,12 +28,8 @@ export function TrendingPage() {
   });
 
   const filteredProducts = useMemo(() => {
-    const pool = data?.products || [];
-    if (activeCategory === 'all') {
-      return pool.filter((p) => p.isTrending || p.isFeatured);
-    }
-    return pool;
-  }, [data, activeCategory]);
+    return data?.products || [];
+  }, [data]);
 
   return (
     <main className="py-6 sm:py-10">
@@ -57,7 +55,7 @@ export function TrendingPage() {
               variant="pill"
               activeId={activeCategory}
               onChange={setActiveCategory}
-              items={TRENDING_TABS}
+              items={trendingTabs}
             />
           </div>
           <SortDropdown value={sortBy} onChange={setSortBy} className="self-start sm:self-auto shrink-0" />

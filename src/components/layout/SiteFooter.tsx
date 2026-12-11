@@ -9,9 +9,9 @@ const SHOP_LINKS = [
   { label: 'All Products', to: '/shop' },
   { label: 'Categories', to: '/categories' },
   { label: 'Trending Deals', to: '/trending' },
-  { label: 'Electronics', to: '/shop?category=electronics' },
-  { label: 'Fashion', to: '/shop?category=fashion' },
-  { label: 'Home & Living', to: '/shop?category=home-living' },
+  { label: 'Electronics', to: '/categories/electronics' },
+  { label: 'Fashion', to: '/categories/fashion' },
+  { label: 'Home & Living', to: '/categories/home-living' },
 ];
 
 const SUPPORT_LINKS = [
@@ -26,7 +26,6 @@ const SUPPORT_LINKS = [
 const LEGAL_LINKS = [
   { label: 'Privacy Policy', to: '/privacy' },
   { label: 'Terms of Service', to: '/terms' },
-  { label: 'Design System', to: '/design-system' },
 ];
 
 const PAYMENT_METHODS = ['UPI', 'Cards', 'Net Banking'];

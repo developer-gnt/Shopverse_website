@@ -36,7 +36,7 @@ export function CategoriesPage() {
                 variant="detailed"
                 name={category.name}
                 descriptor={category.descriptor}
-                to={`/shop?category=${category.slug}`}
+                to={`/categories/${category.slug}`}
                 imageSrc={category.imageSrc}
                 visualType={category.visualType}
               />

@@ -23,12 +23,6 @@ interface ShopStoreState {
   setAppliedPromo: (promo: PromoRecord | null) => void;
 }
 
-const INITIAL_CART: CartLineItem[] = [
-  { productId: 'prod-1', variantName: 'Off White', quantity: 1 },
-  { productId: 'prod-2', variantName: 'Black', quantity: 1 },
-  { productId: 'prod-3', variantName: 'Grey', quantity: 1 },
-];
-
 function syncCartItemToServer(productId: string, variantName: string, quantity: number) {
   if (!getInMemoryAuthToken() && !isAuthenticatedSession()) return;
   api
@@ -50,8 +44,8 @@ function syncWishlistToServer(productId: string, add: boolean) {
 export const useShopStore = create<ShopStoreState>()(
   persist(
     (set, get) => ({
-      cartItems: INITIAL_CART,
-      wishlistIds: ['prod-1', 'prod-7'],
+      cartItems: [],
+      wishlistIds: [],
       appliedPromo: null,
 
       addToCart: (productId, variantName, quantity = 1) => {

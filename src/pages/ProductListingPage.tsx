@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
-import { LayoutGrid, List, SlidersHorizontal } from 'lucide-react';
+import { useParams, useSearchParams } from 'react-router';
+import { ChevronLeft, ChevronRight, LayoutGrid, List, SlidersHorizontal } from 'lucide-react';
 import { Container } from '../components/layout/Container';
 import {
   FilterOption,
@@ -19,8 +19,9 @@ const DEFAULT_MIN_PRICE_PAISE = 50000;
 const DEFAULT_MAX_PRICE_PAISE = 5000000;
 
 export function ProductListingPage() {
+  const { categorySlug: paramCategorySlug } = useParams<{ categorySlug?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const categorySlug = searchParams.get('category') || '';
+  const categorySlug = paramCategorySlug || searchParams.get('category') || '';
   const searchQuery = searchParams.get('q') || '';
   const sortParam = (searchParams.get('sort') as SortOptionValue) || 'popular';
   const subcategoriesParam = searchParams.get('subcategories') || '';
@@ -63,6 +64,17 @@ export function ProductListingPage() {
       if (prod.pricePaise > rawMax) rawMax = prod.pricePaise;
     }
 
+    const currentCategory = categorySlug
+      ? categories.find((c) => c.slug === categorySlug)
+      : undefined;
+    if (currentCategory) {
+      for (const cat of categories) {
+        if (cat.parentId === currentCategory.id && !subMap.has(cat.name)) {
+          subMap.set(cat.name, cat.productCount ?? 0);
+        }
+      }
+    }
+
     const subOpts: FilterOption[] = Array.from(subMap.entries()).map(([label, count]) => ({
       label,
       value: label,
@@ -92,7 +104,7 @@ export function ProductListingPage() {
       maxCatalogPricePaise: maxPrice,
       priceStepPaise: step,
     };
-  }, [facetPoolData]);
+  }, [facetPoolData, categories, categorySlug]);
 
   const filters: ProductFilterState = useMemo(
     () => ({
@@ -179,7 +191,7 @@ export function ProductListingPage() {
 
   const handleClearAll = () => {
     const params = new URLSearchParams();
-    if (categorySlug) params.set('category', categorySlug);
+    if (!paramCategorySlug && categorySlug) params.set('category', categorySlug);
     setSearchParams(params, { replace: true });
   };
 
@@ -301,25 +313,36 @@ export function ProductListingPage() {
                 />
 
                 {totalPages > 1 && (
-                  <div className="flex items-center justify-center gap-3 pt-2">
+                  <nav
+                    aria-label="Pagination"
+                    className="flex items-center justify-center gap-2.5 pt-4"
+                  >
                     <SecondaryButton
                       size="sm"
                       disabled={pageParam <= 1}
                       onClick={() => handlePageChange(pageParam - 1)}
+                      leftIcon={<ChevronLeft className="h-3.5 w-3.5" />}
+                      className="h-9 px-4 !bg-white !text-black !border-white shadow-sm hover:!bg-neutral-100 disabled:!bg-sv-surface disabled:!text-sv-muted disabled:!border-sv-border-subtle disabled:opacity-50"
                     >
                       Previous
                     </SecondaryButton>
-                    <span className="text-xs text-sv-muted tabular-nums">
-                      Page {pageParam} of {totalPages}
+
+                    <span className="inline-flex h-9 items-center rounded-full border border-sv-border-strong bg-sv-surface px-4 text-xs font-medium text-sv-muted tabular-nums">
+                      Page{' '}
+                      <span className="mx-1 font-semibold text-sv-offwhite">{pageParam}</span> of{' '}
+                      <span className="ml-1 font-semibold text-sv-offwhite">{totalPages}</span>
                     </span>
+
                     <SecondaryButton
                       size="sm"
                       disabled={pageParam >= totalPages}
                       onClick={() => handlePageChange(pageParam + 1)}
+                      rightIcon={<ChevronRight className="h-3.5 w-3.5" />}
+                      className="h-9 px-4 !bg-white !text-black !border-white shadow-sm hover:!bg-neutral-100 disabled:!bg-sv-surface disabled:!text-sv-muted disabled:!border-sv-border-subtle disabled:opacity-50"
                     >
                       Next
                     </SecondaryButton>
-                  </div>
+                  </nav>
                 )}
               </>
             )}

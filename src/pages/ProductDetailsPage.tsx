@@ -92,12 +92,21 @@ export function ProductDetailsPage() {
   }
 
   const isWishlisted = wishlistIds.includes(product.id);
-  const galleryThumbs = [
-    { id: 'thumb-1', label: `${product.title} front view`, isVideo: false },
-    { id: 'thumb-2', label: `${product.title} angle view`, isVideo: false },
-    { id: 'thumb-3', label: `${product.title} detail view`, isVideo: false },
-    { id: 'thumb-video', label: `${product.title} product preview`, isVideo: true },
-  ];
+  const actualImages =
+    product.images && product.images.length > 0
+      ? product.images.filter(Boolean)
+      : product.imageSrc
+        ? [product.imageSrc]
+        : [];
+  const galleryThumbs =
+    actualImages.length > 0
+      ? actualImages.map((src, idx) => ({
+          id: `thumb-${idx + 1}`,
+          label: `${product.title} view ${idx + 1}`,
+          src,
+        }))
+      : [{ id: 'thumb-1', label: product.title, src: undefined }];
+  const activeImageSrc = galleryThumbs[selectedThumb]?.src ?? product.imageSrc;
 
   const handleAddToCart = () => {
     if (!product.inStock) return;
@@ -146,7 +155,7 @@ export function ProductDetailsPage() {
         <Breadcrumbs
           items={[
             { label: 'Home', to: '/' },
-            { label: product.categoryName, to: `/shop?category=${product.categorySlug}` },
+            { label: product.categoryName, to: `/categories/${product.categorySlug}` },
             { label: product.title },
           ]}
         />
@@ -172,24 +181,10 @@ export function ProductDetailsPage() {
                     )}
                   >
                     <ProductVisual
-                      imageSrc={product.imageSrc}
+                      imageSrc={thumb.src}
                       visualType={product.visualType}
                       alt={thumb.label}
-                      imageClassName={
-                        idx === 1
-                          ? 'scale-110 object-left'
-                          : idx === 2
-                            ? 'scale-110 object-right'
-                            : ''
-                      }
                     />
-                    {thumb.isVideo && (
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-sv-offwhite">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sv-offwhite text-sv-bg">
-                          <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
-                        </span>
-                      </span>
-                    )}
                   </button>
                 );
               })}
@@ -197,23 +192,11 @@ export function ProductDetailsPage() {
 
             <div className="relative flex-1 aspect-[4/3] sm:aspect-square w-full overflow-hidden rounded-2xl bg-sv-surface border border-sv-border-subtle">
               <ProductVisual
-                imageSrc={product.imageSrc}
+                imageSrc={activeImageSrc}
                 visualType={product.visualType}
                 alt={product.title}
                 eager
-                imageClassName={
-                  selectedThumb === 1
-                    ? 'scale-105 object-left'
-                    : selectedThumb === 2
-                      ? 'scale-105 object-right'
-                      : ''
-                }
               />
-              {selectedThumb === 3 && (
-                <div className="absolute bottom-4 left-4 rounded-full bg-sv-bg/85 border border-sv-border-strong px-3 py-1 text-xs font-medium text-sv-offwhite">
-                  360° Studio Preview
-                </div>
-              )}
             </div>
           </div>
 
