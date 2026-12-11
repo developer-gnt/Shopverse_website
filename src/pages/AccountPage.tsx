@@ -383,22 +383,68 @@ export function AccountPage() {
 
   const orders = ordersData?.orders || [];
   const savedAddresses = addressesData?.addresses || [];
+  const paidOrdersCount = orders.filter((o) => o.paymentStatus === 'paid').length;
+  const totalSpentPaise = orders
+    .filter((o) => o.paymentStatus === 'paid')
+    .reduce((sum, o) => sum + o.totalPaise, 0);
+
+  const overviewCards = [
+    {
+      id: 'orders' as const,
+      label: 'Total Orders',
+      value: String(orders.length),
+      subtext:
+        orders.length > 0
+          ? `${paidOrdersCount} paid · ${formatPaiseToINR(totalSpentPaise)}`
+          : 'No orders placed yet',
+      icon: Package,
+    },
+    {
+      id: 'addresses' as const,
+      label: 'Saved Addresses',
+      value: String(savedAddresses.length),
+      subtext:
+        savedAddresses.length > 0
+          ? `${savedAddresses[0].city}, ${savedAddresses[0].state}`
+          : 'Add a delivery address',
+      icon: MapPin,
+    },
+    {
+      id: 'profile' as const,
+      label: 'Profile Details',
+      value: profilePhone ? 'Complete' : 'Update',
+      subtext: profilePhone ? profilePhone : 'Add phone for delivery alerts',
+      icon: User,
+    },
+    {
+      id: 'security' as const,
+      label: 'Account Security',
+      value: 'Active',
+      subtext: 'Password & session protection',
+      icon: KeyRound,
+    },
+  ];
 
   return (
     <main className="py-6 sm:py-10">
       <Container className="space-y-6">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'My Account' }]} />
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-2xl bg-sv-surface border border-sv-border-subtle p-5 sm:p-6">
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-sv-card text-sv-accent border border-sv-border-strong font-bold text-base">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between rounded-2xl bg-gradient-to-br from-sv-surface via-sv-surface to-sv-card/60 border border-sv-border-subtle p-6 sm:p-7 shadow-lg shadow-black/20">
+          <div className="flex items-center gap-4 sm:gap-5">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sv-card text-sv-accent border border-sv-border-strong font-bold text-lg shadow-inner">
               {user.name.slice(0, 2).toUpperCase()}
             </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-sv-offwhite">{user.name}</h1>
-              <p className="text-xs sm:text-sm text-sv-muted">
-                {user.email} · <span className="capitalize text-sv-accent">{user.role}</span>
-              </p>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-sv-offwhite">
+                  {user.name}
+                </h1>
+                <span className="inline-flex items-center rounded-full border border-sv-accent/30 bg-sv-accent/10 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-sv-accent">
+                  {user.role} Account
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-sv-muted">{user.email}</p>
             </div>
           </div>
 
@@ -428,6 +474,44 @@ export function AccountPage() {
           </div>
         </div>
 
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {overviewCards.map((card) => {
+            const Icon = card.icon;
+            const active = accountTab === card.id;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => setAccountTab(card.id)}
+                className={`group flex cursor-pointer flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
+                  active
+                    ? 'border-sv-accent/70 bg-sv-card/80 ring-1 ring-sv-accent/30'
+                    : 'border-sv-border-subtle bg-sv-surface hover:border-sv-border-strong hover:bg-sv-card/40'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-sv-muted group-hover:text-sv-offwhite transition-colors">
+                    {card.label}
+                  </span>
+                  <span
+                    className={`flex h-8 w-8 items-center justify-center rounded-xl border ${
+                      active
+                        ? 'border-sv-accent/40 bg-sv-accent/15 text-sv-accent'
+                        : 'border-sv-border-subtle bg-sv-bg/60 text-sv-muted group-hover:text-sv-offwhite'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                </div>
+                <div className="mt-3">
+                  <div className="text-xl font-bold tabular-nums text-sv-offwhite">{card.value}</div>
+                  <div className="mt-0.5 truncate text-[11px] text-sv-muted">{card.subtext}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
         <Tabs
           variant="underline"
           activeId={accountTab}
@@ -445,13 +529,24 @@ export function AccountPage() {
             {loadingOrders ? (
               <LoadingState label="Loading your order history..." />
             ) : orders.length === 0 ? (
-              <EmptyState
-                icon={<Package className="h-5 w-5" />}
-                title="No orders yet"
-                description="Orders you place with ShopVerse will appear here with live payment and supplier tracking status."
-                actionLabel="Start Shopping"
-                onAction={() => navigate('/shop')}
-              />
+              <SurfaceCard variant="surface" padding="lg" className="py-10 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-sv-border-subtle bg-sv-card text-sv-accent">
+                  <Package className="h-5 w-5" />
+                </div>
+                <h2 className="mt-4 text-lg font-bold text-sv-offwhite">No orders yet</h2>
+                <p className="mx-auto mt-1.5 max-w-md text-xs sm:text-sm text-sv-muted">
+                  Orders you place with ShopVerse will appear here with live payment confirmation,
+                  invoice totals, and courier tracking details.
+                </p>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  <PrimaryButton size="md" shape="pill" onClick={() => navigate('/shop')}>
+                    Start Shopping
+                  </PrimaryButton>
+                  <SecondaryButton size="md" onClick={() => navigate('/support')}>
+                    Help Center
+                  </SecondaryButton>
+                </div>
+              </SurfaceCard>
             ) : (
               <div className="space-y-4">
                 {orders.map((order) => (
