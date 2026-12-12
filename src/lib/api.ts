@@ -20,6 +20,20 @@ export function getInMemoryAuthToken(): string | null {
   return inMemoryAuthToken;
 }
 
+export function resolveMediaUrl(src?: string): string | undefined {
+  if (!src) return src;
+  if (/^(https?:|data:|blob:)/i.test(src)) return src;
+  const apiBase = (import.meta.env.VITE_API_URL ?? '').trim();
+  if (src.startsWith('/uploads/') && /^https?:\/\//i.test(apiBase)) {
+    try {
+      return `${new URL(apiBase).origin}${src}`;
+    } catch {
+      return src;
+    }
+  }
+  return src;
+}
+
 export const api = ky.create({
   prefix: import.meta.env.VITE_API_URL || '/api',
   credentials: 'include',
