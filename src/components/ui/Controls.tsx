@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { ChevronDown, ChevronRight, Minus, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Eye, EyeOff, Minus, Plus } from 'lucide-react';
 import { cn } from '../../lib/cn';
 
 export interface QuantitySelectorProps {
@@ -216,9 +216,11 @@ export interface FormInputProps extends React.InputHTMLAttributes<HTMLInputEleme
 }
 
 export const FormInput = React.forwardRef<HTMLInputElement, FormInputProps>(
-  ({ label, error, hint, id, className, containerClassName, required, ...props }, ref) => {
+  ({ label, error, hint, id, className, containerClassName, required, type, ...props }, ref) => {
     const generatedId = React.useId();
     const inputId = id || generatedId;
+    const isPassword = type === 'password';
+    const [showPassword, setShowPassword] = React.useState(false);
 
     return (
       <div className={cn('flex flex-col gap-1.5', containerClassName)}>
@@ -229,23 +231,37 @@ export const FormInput = React.forwardRef<HTMLInputElement, FormInputProps>(
           <span>{label}</span>
           {required && <span className="text-sv-accent" aria-hidden="true">*</span>}
         </label>
-        <input
-          ref={ref}
-          id={inputId}
-          required={required}
-          aria-invalid={Boolean(error)}
-          className={cn(
-            'h-11 w-full rounded-xl bg-sv-bg/80 px-3.5 text-sm text-sv-offwhite placeholder:text-sv-muted/50',
-            'border transition-colors duration-150',
-            'focus:outline-none focus:ring-2 focus:ring-sv-accent/70 focus:border-sv-accent',
-            error
-              ? 'border-red-400/70 focus:ring-red-400/50 focus:border-red-400'
-              : 'border-sv-border-strong hover:border-sv-muted/50',
-            'disabled:opacity-50 disabled:cursor-not-allowed',
-            className
+        <div className="relative">
+          <input
+            ref={ref}
+            id={inputId}
+            type={isPassword ? (showPassword ? 'text' : 'password') : type}
+            required={required}
+            aria-invalid={Boolean(error)}
+            className={cn(
+              'h-11 w-full rounded-xl bg-sv-bg/80 px-3.5 text-sm text-sv-offwhite placeholder:text-sv-muted/50',
+              isPassword && 'pr-10',
+              'border transition-colors duration-150',
+              'focus:outline-none focus:ring-2 focus:ring-sv-accent/70 focus:border-sv-accent',
+              error
+                ? 'border-red-400/70 focus:ring-red-400/50 focus:border-red-400'
+                : 'border-sv-border-strong hover:border-sv-muted/50',
+              'disabled:opacity-50 disabled:cursor-not-allowed',
+              className
+            )}
+            {...props}
+          />
+          {isPassword && (
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-sv-muted hover:text-sv-offwhite transition-colors cursor-pointer"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           )}
-          {...props}
-        />
+        </div>
         {error ? (
           <p className="text-xs text-red-300" role="alert">
             {error}
