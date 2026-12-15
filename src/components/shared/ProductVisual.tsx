@@ -34,7 +34,7 @@ export function ProductVisual({
           loading={eager ? 'eager' : 'lazy'}
           onError={() => setImgError(true)}
           className={cn(
-            'h-full w-full object-cover object-center transition-transform duration-300',
+            'absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300',
             imageClassName
           )}
         />

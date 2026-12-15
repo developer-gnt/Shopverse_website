@@ -52,14 +52,28 @@ export const api = ky.create({
 });
 
 export async function extractApiError(error: unknown, fallback = 'Request failed'): Promise<string> {
+  const pickMessage = (body: unknown): string | null => {
+    if (!body || typeof body !== 'object') return null;
+    const b = body as { error?: string; message?: string | string[] };
+    if (b.message) {
+      return Array.isArray(b.message) ? b.message[0] : b.message;
+    }
+    if (b.error) return b.error;
+    return null;
+  };
+
+  if (error && typeof error === 'object' && 'data' in error) {
+    const msg = pickMessage((error as { data?: unknown }).data);
+    if (msg) return msg;
+  }
+
   if (error && typeof error === 'object' && 'response' in error) {
     try {
       const resp = (error as { response: Response }).response;
-      const body = (await resp.clone().json()) as { error?: string; message?: string | string[] };
-      if (body?.message) {
-        return Array.isArray(body.message) ? body.message[0] : body.message;
+      if (!resp.bodyUsed) {
+        const msg = pickMessage(await resp.clone().json());
+        if (msg) return msg;
       }
-      if (body?.error) return body.error;
     } catch {
       // ignore json parse failure
     }

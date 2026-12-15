@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   ArrowRight,
@@ -13,43 +13,18 @@ import { ProductGrid } from '../components/shared/ProductGrid';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { Tabs } from '../components/ui/Controls';
 import { useCategoriesQuery, useProductsQuery } from '../hooks/useCatalog';
-import { cn } from '../lib/cn';
 
-const HERO_SLIDES = [
-  {
-    id: 'slide-1',
-    badge: 'New Collection',
-    headlineStart: 'Shop Anything From ',
-    headlineAccent: 'Anywhere.',
-    description:
-      'A wide range of products across electronics, fashion, home, beauty, sports and more.',
-    primaryTo: '/shop',
-    imageSrc: '/src/assets/images/hero_headphones_watch_1796635676176.jpg',
-    imageAlt: 'Wireless headphones and smartwatch hero composition',
-  },
-  {
-    id: 'slide-2',
-    badge: 'Audio & Tech',
-    headlineStart: 'Pure Sound For ',
-    headlineAccent: 'Every Day.',
-    description:
-      'Studio-grade noise cancelling headphones, smart wearables, and true wireless earbuds built for focus and travel.',
-    primaryTo: '/categories/electronics',
-    imageSrc: '/src/assets/images/hero_tech_collection_hd_1796639136410.jpg',
-    imageAlt: 'Wireless headphones, smartwatch, and true wireless earbuds collection',
-  },
-  {
-    id: 'slide-3',
-    badge: 'Home & Living',
-    headlineStart: 'Calm Design For ',
-    headlineAccent: 'Your Space.',
-    description:
-      'Thoughtfully crafted furniture, lighting, and everyday essentials tailored for modern homes.',
-    primaryTo: '/categories/home-living',
-    imageSrc: '/src/assets/images/banner_home_living_1796635678804.jpg',
-    imageAlt: 'Minimalist Scandinavian oatmeal sofa in sunlit living space',
-  },
-];
+const HERO_SLIDE = {
+  id: 'slide-1',
+  badge: 'New Collection',
+  headlineStart: 'Shop Anything From ',
+  headlineAccent: 'Anywhere.',
+  description:
+    'A wide range of products across electronics, fashion, home, beauty, sports and more.',
+  primaryTo: '/shop',
+  imageSrc: '/src/assets/images/hero_headphones_watch_1796635676176.jpg',
+  imageAlt: 'Wireless headphones and smartwatch hero composition',
+};
 
 const BENEFITS = [
   { icon: Truck, title: 'Fast Delivery', subtitle: 'Pan India' },
@@ -60,24 +35,14 @@ const BENEFITS = [
 
 export function HomePage() {
   const navigate = useNavigate();
-  const [heroIndex, setHeroIndex] = useState(0);
-  const [heroPaused, setHeroPaused] = useState(false);
   const [featuredTab, setFeaturedTab] = useState('featured');
   const [trendingTab, setTrendingTab] = useState('all');
-
-  useEffect(() => {
-    if (heroPaused || HERO_SLIDES.length <= 1) return;
-    const timer = window.setInterval(() => {
-      setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [heroPaused]);
 
   const { data: categories = [] } = useCategoriesQuery();
   const { data: catalogData } = useProductsQuery({ limit: 50 });
   const allProducts = catalogData?.products || [];
 
-  const activeSlide = HERO_SLIDES[heroIndex];
+  const activeSlide = HERO_SLIDE;
   const homeCategories = useMemo(
     () => categories.filter((cat) => !cat.parentId),
     [categories]
@@ -103,14 +68,10 @@ export function HomePage() {
     <main className="pb-14">
       {/* B. Hero Section */}
       <section className="w-full">
-        <div
-          onMouseEnter={() => setHeroPaused(true)}
-          onMouseLeave={() => setHeroPaused(false)}
-          className="relative w-full overflow-hidden border-b border-sv-border-subtle bg-gradient-to-br from-sv-bg via-sv-surface to-sv-bg"
-        >
+        <div className="relative w-full overflow-hidden border-b border-sv-border-subtle bg-gradient-to-br from-sv-bg via-sv-surface to-sv-bg">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[calc(100svh-4.5rem)]">
             <div className="lg:col-span-6 flex flex-col justify-center px-5 py-10 sm:px-10 sm:py-14 lg:pl-14 lg:pr-10 xl:pl-24 xl:pr-14">
-              <div key={activeSlide.id} className="space-y-4 sm:space-y-5 max-w-xl">
+              <div className="space-y-4 sm:space-y-5 max-w-xl">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-sv-card/90 border border-sv-border-strong px-3 py-1 text-xs font-semibold text-sv-accent w-fit">
                   <span>{activeSlide.badge}</span>
                 </span>
@@ -143,21 +104,12 @@ export function HomePage() {
             </div>
 
             <div className="lg:col-span-6 relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[calc(100svh-4.5rem)] overflow-hidden bg-sv-surface">
-              {HERO_SLIDES.map((slide, idx) => (
-                <img
-                  key={slide.id}
-                  src={slide.imageSrc}
-                  alt={slide.imageAlt}
-                  referrerPolicy="no-referrer"
-                  aria-hidden={idx !== heroIndex}
-                  className={cn(
-                    'absolute inset-0 h-full w-full object-cover object-center transition-all duration-700 ease-out',
-                    idx === heroIndex
-                      ? 'opacity-100 scale-100'
-                      : 'opacity-0 scale-105 pointer-events-none'
-                  )}
-                />
-              ))}
+              <img
+                src={activeSlide.imageSrc}
+                alt={activeSlide.imageAlt}
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 h-full w-full object-cover object-center"
+              />
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-sv-surface to-transparent hidden lg:block z-10"
@@ -218,7 +170,7 @@ export function HomePage() {
                 imageSrc={cat.imageSrc}
                 visualType={cat.visualType}
                 variant="compact"
-                className="min-w-[132px] sm:min-w-[155px] lg:min-w-0 shrink-0"
+                className="w-[132px] min-w-[132px] sm:w-[155px] sm:min-w-[155px] lg:w-auto lg:min-w-0 shrink-0"
               />
             ))}
           </div>

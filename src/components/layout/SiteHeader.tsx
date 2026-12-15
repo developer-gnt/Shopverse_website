@@ -303,8 +303,8 @@ export function SiteHeader({
         {/* Expandable Search Bar */}
         {searchOpen && (
           <div className="border-t border-sv-border-subtle py-3">
-            <form onSubmit={handleSearchFormSubmit} className="flex items-center gap-2">
-              <div className="relative flex-1">
+            <form onSubmit={handleSearchFormSubmit} className="flex items-center gap-2 min-w-0">
+              <div className="relative flex-1 min-w-0">
                 <Search
                   className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-sv-muted"
                   strokeWidth={1.75}
@@ -320,7 +320,7 @@ export function SiteHeader({
               </div>
               <button
                 type="submit"
-                className="h-10 rounded-xl bg-sv-offwhite px-4 text-xs font-semibold text-sv-bg hover:bg-sv-accent transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="h-10 rounded-xl bg-sv-offwhite px-3 sm:px-4 text-xs font-semibold text-sv-bg hover:bg-sv-accent transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Search
               </button>
