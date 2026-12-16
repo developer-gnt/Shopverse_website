@@ -10,6 +10,7 @@ import {
 import { ProductGrid } from '../components/shared/ProductGrid';
 import { SortDropdown, SortOptionValue } from '../components/shared/SortDropdown';
 import { SecondaryButton } from '../components/ui/Buttons';
+import { BackButton } from '../components/ui/BackButton';
 import { Breadcrumbs } from '../components/ui/Controls';
 import { EmptyState, LoadingState } from '../components/ui/SurfaceAndStates';
 import { useCategoriesQuery, useProductsQuery } from '../hooks/useCatalog';
@@ -198,14 +199,17 @@ export function ProductListingPage() {
     <main className="py-6 sm:py-10">
       <Container className="space-y-6">
         <div className="space-y-2">
-          <Breadcrumbs
-            items={[
-              { label: 'Home', to: '/' },
-              ...(activeCategory
-                ? [{ label: 'Categories', to: '/categories' }, { label: activeCategory.name }]
-                : [{ label: 'Shop' }]),
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <BackButton label="Back" fallbackTo="/" />
+            <Breadcrumbs
+              items={[
+                { label: 'Home', to: '/' },
+                ...(activeCategory
+                  ? [{ label: 'Categories', to: '/categories' }, { label: activeCategory.name }]
+                  : [{ label: 'Shop' }]),
+              ]}
+            />
+          </div>
 
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pt-1">
             <div>

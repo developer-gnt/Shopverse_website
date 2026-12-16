@@ -59,87 +59,182 @@ export interface Product {
   reviews: ProductReview[];
 }
 
+export interface SubcategorySummary {
+  id: string;
+  slug: string;
+  name: string;
+  descriptor?: string;
+  description?: string | null;
+  productCount: number;
+  imageSrc?: string;
+  visualType: VisualType;
+  parentId?: string | null;
+  sortOrder?: number;
+}
+
 export interface Category {
   id: string;
   slug: string;
   name: string;
   descriptor: string;
+  description?: string | null;
   productCount: number;
   imageSrc?: string;
   visualType: VisualType;
   showInHomeRow?: boolean;
+  parentId?: string | null;
+  subcategories?: SubcategorySummary[];
+  parent?: {
+    id: string;
+    slug: string;
+    name: string;
+    imageSrc?: string;
+  } | null;
 }
 
 export const CATEGORIES: Category[] = [
   {
     id: 'cat-electronics',
-    slug: 'electronics',
-    name: 'Electronics',
-    descriptor: 'Mobile, Laptops, Accessories',
-    productCount: 480,
-    imageSrc: '/src/assets/images/product_wireless_headphones_1796635676401.jpg',
+    slug: 'electronics-gadgets',
+    name: 'Electronics & Gadgets',
+    descriptor: 'Mobile, Audio, Cameras & Smart Tech',
+    productCount: 0,
+    imageSrc: '/images/categories/electronics-gadgets.jpg',
     visualType: 'image',
     showInHomeRow: true,
+    parentId: null,
   },
   {
-    id: 'cat-fashion',
-    slug: 'fashion',
-    name: 'Fashion',
-    descriptor: 'Men, Women, Accessories',
-    productCount: 340,
-    imageSrc: '/src/assets/images/category_fashion_hd_1796639135330.jpg',
+    id: 'cat-computers-office',
+    slug: 'computers-office-equipment',
+    name: 'Computers & Office Equipment',
+    descriptor: 'Laptops, Printers, Inks & Office Supplies',
+    productCount: 0,
+    imageSrc: '/images/categories/computers-office-equipment.jpg',
     visualType: 'image',
     showInHomeRow: true,
+    parentId: null,
+  },
+  {
+    id: 'cat-home-kitchen',
+    slug: 'home-kitchen',
+    name: 'Home & Kitchen',
+    descriptor: 'Appliances, Cookware, Coffee & Home Comfort',
+    productCount: 0,
+    imageSrc: '/images/categories/home-kitchen.jpg',
+    visualType: 'image',
+    showInHomeRow: true,
+    parentId: null,
   },
   {
     id: 'cat-home',
-    slug: 'home-living',
-    name: 'Home & Living',
-    descriptor: 'Furniture, Decor, Essentials',
-    productCount: 215,
-    imageSrc: '/src/assets/images/banner_home_living_1796635678804.jpg',
+    slug: 'home-decor-lighting',
+    name: 'Home Decor & Lighting',
+    descriptor: 'Room Decor, LED Lamps, Clocks & Lighting',
+    productCount: 0,
+    imageSrc: '/images/categories/home-decor-lighting.jpg',
     visualType: 'image',
     showInHomeRow: true,
+    parentId: null,
+  },
+  {
+    id: 'cat-cleaning-household',
+    slug: 'cleaning-household-supplies',
+    name: 'Cleaning & Household Supplies',
+    descriptor: 'Mops, Steam Cleaners, Bath & Care Tools',
+    productCount: 0,
+    imageSrc: '/images/categories/cleaning-household-supplies.jpg',
+    visualType: 'image',
+    showInHomeRow: true,
+    parentId: null,
   },
   {
     id: 'cat-beauty',
-    slug: 'beauty',
-    name: 'Beauty',
-    descriptor: 'Skincare, Haircare, Wellness',
-    productCount: 164,
-    imageSrc: '/src/assets/images/category_beauty_hd_1796639135391.jpg',
+    slug: 'beauty-personal-care',
+    name: 'Beauty & Personal Care',
+    descriptor: 'Hair Care, Grooming, Massagers & Health',
+    productCount: 0,
+    imageSrc: '/images/categories/beauty-personal-care.jpg',
     visualType: 'image',
     showInHomeRow: true,
+    parentId: null,
   },
   {
     id: 'cat-sports',
-    slug: 'sports',
-    name: 'Sports',
-    descriptor: 'Fitness, Outdoor, Gear',
-    productCount: 128,
-    imageSrc: '/src/assets/images/product_football_hd_1796639135214.jpg',
+    slug: 'sports-fitness',
+    name: 'Sports & Fitness',
+    descriptor: 'Gym, Strength Training, Mats & Scales',
+    productCount: 0,
+    imageSrc: '/images/categories/sports-fitness.jpg',
     visualType: 'image',
     showInHomeRow: true,
+    parentId: null,
   },
   {
-    id: 'cat-toys',
-    slug: 'toys-games',
-    name: 'Toys & Games',
-    descriptor: "Toys, Gaming, Kids' Essentials",
-    productCount: 95,
-    imageSrc: '/src/assets/images/category_gaming_hd_1796639136025.jpg',
+    id: 'cat-automobile-motorbike',
+    slug: 'automobile-motorbike',
+    name: 'Automobile & Motorbike',
+    descriptor: 'Car Care, Vacuums & Motorbike Accessories',
+    productCount: 0,
+    imageSrc: '/images/categories/automobile-motorbike.jpg',
     visualType: 'image',
     showInHomeRow: true,
+    parentId: null,
   },
   {
-    id: 'cat-appliances',
-    slug: 'appliances',
-    name: 'Appliances',
-    descriptor: 'Kitchen, Home, Smart Appliances',
-    productCount: 84,
-    imageSrc: '/src/assets/images/category_appliances_hd_1796639136240.jpg',
+    id: 'cat-fashion',
+    slug: 'fashion-bags-travel',
+    name: 'Fashion, Bags & Travel',
+    descriptor: 'Bags, Luggage, Rainwear & Shoe Care',
+    productCount: 0,
+    imageSrc: '/images/categories/fashion-bags-travel.jpg',
     visualType: 'image',
-    showInHomeRow: false,
+    showInHomeRow: true,
+    parentId: null,
+  },
+  {
+    id: 'cat-jewellery-accessories',
+    slug: 'jewellery-accessories',
+    name: 'Jewellery & Accessories',
+    descriptor: 'Jewellery, Beading & Jewellery Boxes',
+    productCount: 0,
+    imageSrc: '/images/categories/jewellery-accessories.jpg',
+    visualType: 'image',
+    showInHomeRow: true,
+    parentId: null,
+  },
+  {
+    id: 'cat-baby-kids-toys',
+    slug: 'baby-kids-toys',
+    name: 'Baby, Kids & Toys',
+    descriptor: 'Baby Care, Early Learning, Toys & Gifts',
+    productCount: 0,
+    imageSrc: '/images/categories/baby-kids-toys.jpg',
+    visualType: 'image',
+    showInHomeRow: true,
+    parentId: null,
+  },
+  {
+    id: 'cat-books-stationery',
+    slug: 'books-stationery-education',
+    name: 'Books, Stationery & Education',
+    descriptor: 'Books, School Supplies, Pens & Craft',
+    productCount: 0,
+    imageSrc: '/images/categories/books-stationery-education.jpg',
+    visualType: 'image',
+    showInHomeRow: true,
+    parentId: null,
+  },
+  {
+    id: 'cat-sewing-craft',
+    slug: 'sewing-craft-equipment',
+    name: 'Sewing & Craft Equipment',
+    descriptor: 'Sewing Machines, Embroidery & Craft Tools',
+    productCount: 0,
+    imageSrc: '/images/categories/sewing-craft-equipment.jpg',
+    visualType: 'image',
+    showInHomeRow: true,
+    parentId: null,
   },
 ];
 

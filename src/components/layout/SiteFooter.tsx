@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, Mail, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Mail, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { BrandLogo } from '../ui/BrandLogo';
 import { PrimaryButton } from '../ui/Buttons';
 import { Container } from './Container';
 
@@ -9,9 +10,9 @@ const SHOP_LINKS = [
   { label: 'All Products', to: '/shop' },
   { label: 'Categories', to: '/categories' },
   { label: 'Trending Deals', to: '/trending' },
-  { label: 'Electronics', to: '/shop?category=electronics' },
-  { label: 'Fashion', to: '/shop?category=fashion' },
-  { label: 'Home & Living', to: '/shop?category=home-living' },
+  { label: 'Electronics & Gadgets', to: '/categories/electronics-gadgets' },
+  { label: 'Fashion, Bags & Travel', to: '/categories/fashion-bags-travel' },
+  { label: 'Home & Kitchen', to: '/categories/home-kitchen' },
 ];
 
 const SUPPORT_LINKS = [
@@ -54,10 +55,10 @@ export function SiteFooter() {
             <div className="space-y-3">
               <Link
                 to="/"
-                className="inline-flex items-center gap-2 text-sv-offwhite whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sv-accent rounded-lg"
+                aria-label="Drop-O-Shop Home"
+                className="inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sv-accent rounded-lg"
               >
-                <ShoppingBag className="h-5 w-5 text-sv-accent" strokeWidth={2} />
-                <span className="text-lg font-bold tracking-tight">ShopVerse</span>
+                <BrandLogo size="md" />
               </Link>
               <p className="max-w-sm text-xs sm:text-[13px] leading-relaxed text-sv-muted">
                 Curated multi-category storefront across electronics, fashion, home, beauty, sports, and everyday essentials.

@@ -10,7 +10,10 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { CATEGORIES } from '../../data/catalog';
+import { useCategoriesQuery } from '../../hooks/useCatalog';
 import { cn } from '../../lib/cn';
+import { BrandLogo } from '../ui/BrandLogo';
 import { Container } from './Container';
 
 export interface SiteHeaderProps {
@@ -22,14 +25,10 @@ export interface SiteHeaderProps {
   onOpenCart?: () => void;
 }
 
-const CATEGORY_QUICK_LINKS = [
-  { label: 'Electronics', slug: 'electronics' },
-  { label: 'Fashion', slug: 'fashion' },
-  { label: 'Home & Living', slug: 'home-living' },
-  { label: 'Beauty', slug: 'beauty' },
-  { label: 'Sports', slug: 'sports' },
-  { label: 'Toys & Games', slug: 'toys-games' },
-];
+const DEFAULT_CATEGORY_LINKS = CATEGORIES.map((c) => ({
+  label: c.name,
+  slug: c.slug,
+}));
 
 export function formatCartBadgeCount(count: number): string {
   if (count <= 0) return '0';
@@ -47,6 +46,10 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { data: parentCategories = [] } = useCategoriesQuery(true);
+  const categoryLinks = parentCategories.length
+    ? parentCategories.filter((c) => !c.parentId).map((c) => ({ label: c.name, slug: c.slug }))
+    : DEFAULT_CATEGORY_LINKS;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -114,10 +117,10 @@ export function SiteHeader({
 
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 sm:gap-2 text-sv-offwhite whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sv-accent rounded-lg py-1"
+              aria-label="Drop-O-Shop Home"
+              className="inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sv-accent rounded-lg py-1"
             >
-              <ShoppingBag className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-sv-accent shrink-0" strokeWidth={2} />
-              <span className="text-base sm:text-lg font-bold tracking-tight">ShopVerse</span>
+              <BrandLogo size="sm" />
             </Link>
           </div>
 
@@ -184,22 +187,22 @@ export function SiteHeader({
               {categoriesOpen && (
                 <div
                   role="menu"
-                  className="absolute left-0 top-full mt-3 w-52 rounded-2xl bg-sv-surface border border-sv-border-strong p-2 shadow-xl"
+                  className="absolute left-0 top-full mt-3 w-64 max-h-[70vh] overflow-y-auto rounded-2xl bg-sv-surface border border-sv-border-strong p-2 shadow-xl"
                 >
                   <Link
                     to="/categories"
                     role="menuitem"
                     className="block rounded-xl px-3 py-2 text-xs font-semibold text-sv-accent hover:bg-sv-card transition-colors"
                   >
-                    All Categories
+                    All Categories (13)
                   </Link>
                   <div className="my-1 h-px bg-sv-border-subtle" />
-                  {CATEGORY_QUICK_LINKS.map((cat) => (
+                  {categoryLinks.map((cat) => (
                     <Link
                       key={cat.slug}
-                      to={`/shop?category=${cat.slug}`}
+                      to={`/categories/${cat.slug}`}
                       role="menuitem"
-                      className="block rounded-xl px-3 py-2 text-sm text-sv-offwhite hover:bg-sv-card transition-colors"
+                      className="block rounded-xl px-3 py-2 text-sm text-sv-offwhite hover:bg-sv-card transition-colors truncate"
                     >
                       {cat.label}
                     </Link>

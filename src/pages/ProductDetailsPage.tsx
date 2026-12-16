@@ -1,31 +1,37 @@
 import React, { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Check,
+  CheckCircle2,
   Play,
   RotateCcw,
   ShieldCheck,
   ShoppingBag,
   Star,
   Truck,
+  X,
+  ZoomIn,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Container } from '../components/layout/Container';
+import { ProductGrid } from '../components/shared/ProductGrid';
 import { ProductVisual } from '../components/shared/ProductVisual';
+import { SeoHead } from '../components/shared/SeoHead';
 import {
   PriceDisplay,
   ProductRating,
   WishlistButton,
 } from '../components/ui/BadgesAndPricing';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
+import { BackButton } from '../components/ui/BackButton';
 import {
   Breadcrumbs,
   QuantitySelector,
   Tabs,
 } from '../components/ui/Controls';
 import { EmptyState, LoadingState } from '../components/ui/SurfaceAndStates';
-import { useProductDetailQuery } from '../hooks/useCatalog';
+import { useCategoriesQuery, useProductDetailQuery, useProductsQuery } from '../hooks/useCatalog';
 import { api, extractApiError } from '../lib/api';
 import { cn } from '../lib/cn';
 import { useAuthStore } from '../store/useAuthStore';
@@ -40,13 +46,16 @@ const TRUST_BENEFITS = [
 
 export function ProductDetailsPage() {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const { data: product, isLoading } = useProductDetailQuery(slug);
+  const { data: parentCategories = [] } = useCategoriesQuery(true);
   const authUser = useAuthStore((s) => s.user);
 
   const [selectedThumb, setSelectedThumb] = useState(0);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState('Standard');
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('description');
@@ -58,11 +67,22 @@ export function ProductDetailsPage() {
   const toggleWishlist = useShopStore((s) => s.toggleWishlist);
   const wishlistIds = useShopStore((s) => s.wishlistIds);
 
+  const { data: relatedSameCat } = useProductsQuery({
+    category: product?.categorySlug,
+    limit: 5,
+  });
+  const { data: relatedFallback } = useProductsQuery({ limit: 5 });
+
   React.useEffect(() => {
     if (product) {
-      setSelectedVariant(product.variants[0]?.name || 'Standard');
+      const urlColor = searchParams.get('color');
+      const matchedFromUrl = product.variants.find(
+        (v) => v.name.toLowerCase() === urlColor?.toLowerCase(),
+      );
+      setSelectedVariant(matchedFromUrl?.name || product.variants[0]?.name || 'Standard');
       setSelectedThumb(0);
       setQuantity(1);
+      setZoomOpen(false);
     }
   }, [product?.id]);
 
@@ -92,21 +112,82 @@ export function ProductDetailsPage() {
   }
 
   const isWishlisted = wishlistIds.includes(product.id);
-  const galleryThumbs = [
-    { id: 'thumb-1', label: `${product.title} front view`, isVideo: false },
-    { id: 'thumb-2', label: `${product.title} angle view`, isVideo: false },
-    { id: 'thumb-3', label: `${product.title} detail view`, isVideo: false },
-    { id: 'thumb-video', label: `${product.title} product preview`, isVideo: true },
-  ];
+  type VariantDetail = {
+    id: string;
+    sku: string;
+    color: string;
+    size: string;
+    mrpPaise: number;
+    sellingPricePaise: number;
+    isAvailable: boolean;
+    stockQuantity: number;
+    imageUrl: string | null;
+  };
+  const variantDetails =
+    (product as typeof product & { variantDetails?: VariantDetail[] }).variantDetails ?? [];
+  const activeColorObj = product.variants.find((v) => v.name === selectedVariant);
+  const activeVariantDetail = variantDetails.find(
+    (v) => v.color.toLowerCase() === selectedVariant.toLowerCase(),
+  );
+  const effectivePricePaise = activeVariantDetail?.sellingPricePaise ?? product.pricePaise;
+  const effectiveMrpPaise = activeVariantDetail?.mrpPaise ?? product.mrpPaise;
+  const effectiveInStock = activeVariantDetail
+    ? activeVariantDetail.isAvailable && activeVariantDetail.stockQuantity > 0
+    : product.inStock;
+  const effectiveStockQty = activeVariantDetail?.stockQuantity;
+  const effectiveSku = activeVariantDetail?.sku;
+
+  const productImages = (product as typeof product & { images?: string[] }).images;
+  const baseImageSrc = activeVariantDetail?.imageUrl || product.imageSrc;
+  const galleryImages =
+    productImages && productImages.length > 0
+      ? activeVariantDetail?.imageUrl
+        ? [activeVariantDetail.imageUrl, ...productImages.filter((u) => u !== activeVariantDetail.imageUrl)]
+        : productImages
+      : baseImageSrc
+        ? [baseImageSrc]
+        : [];
+  const galleryThumbs =
+    galleryImages.length > 1
+      ? galleryImages.map((src, i) => ({
+          id: `thumb-${i}`,
+          src,
+          label: `${product.title} (${selectedVariant}) view ${i + 1}`,
+          isVideo: false,
+        }))
+      : [
+          { id: 'thumb-1', src: baseImageSrc, label: `${product.title} front view`, isVideo: false },
+          { id: 'thumb-2', src: baseImageSrc, label: `${product.title} angle view`, isVideo: false },
+          { id: 'thumb-3', src: baseImageSrc, label: `${product.title} detail view`, isVideo: false },
+          { id: 'thumb-video', src: baseImageSrc, label: `${product.title} studio preview`, isVideo: true },
+        ];
+  const activeImageSrc = galleryThumbs[selectedThumb]?.src || baseImageSrc;
+
+  const relatedProducts = (() => {
+    const sameCat = (relatedSameCat?.products ?? []).filter((p) => p.id !== product.id);
+    if (sameCat.length >= 2) return sameCat.slice(0, 4);
+    const others = (relatedFallback?.products ?? []).filter(
+      (p) => p.id !== product.id && !sameCat.some((s) => s.id === p.id),
+    );
+    return [...sameCat, ...others].slice(0, 4);
+  })();
+
+  const handleSelectVariant = (variantName: string) => {
+    setSelectedVariant(variantName);
+    setSelectedThumb(0);
+    const next = new URLSearchParams(searchParams);
+    next.set('color', variantName);
+    setSearchParams(next, { replace: true });
+  };
 
   const handleAddToCart = () => {
-    if (!product.inStock) return;
+    if (!effectiveInStock) return;
     addToCart(product.id, selectedVariant, quantity);
     toast.success(`Added ${quantity} × ${product.title} (${selectedVariant}) to cart`);
   };
 
   const handleBuyNow = () => {
-    if (!product.inStock) return;
+    if (!effectiveInStock) return;
     addToCart(product.id, selectedVariant, quantity);
     navigate('/checkout');
   };
@@ -140,16 +221,58 @@ export function ProductDetailsPage() {
     }
   };
 
+  const parentCategoryMatch = parentCategories.find(
+    (p) =>
+      p.slug === product.categorySlug ||
+      p.subcategories?.some((s) => s.slug === product.categorySlug),
+  );
+  const subcategoryMatch = parentCategoryMatch?.subcategories?.find(
+    (s) => s.slug === product.categorySlug,
+  );
+
+  const breadcrumbItems = [
+    { label: 'Home', to: '/' },
+    { label: 'Categories', to: '/categories' },
+    ...(parentCategoryMatch
+      ? [
+          {
+            label: parentCategoryMatch.name,
+            to: `/categories/${parentCategoryMatch.slug}`,
+          },
+          ...(subcategoryMatch
+            ? [
+                {
+                  label: subcategoryMatch.name,
+                  to: `/categories/${parentCategoryMatch.slug}/${subcategoryMatch.slug}`,
+                },
+              ]
+            : []),
+        ]
+      : [{ label: product.categoryName, to: `/shop?category=${product.categorySlug}` }]),
+    { label: product.title },
+  ];
+
   return (
-    <main className="py-6 sm:py-10">
+    <main className="py-6 sm:py-10 pb-16">
+      <SeoHead
+        title={`${product.title} | ${product.brand} | ShopVerse`}
+        description={product.subtitle || product.description}
+        canonicalPath={`/product/${product.slug}`}
+      />
       <Container className="space-y-10">
-        <Breadcrumbs
-          items={[
-            { label: 'Home', to: '/' },
-            { label: product.categoryName, to: `/shop?category=${product.categorySlug}` },
-            { label: product.title },
-          ]}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <BackButton
+            label="Back"
+            fallbackTo={
+              parentCategoryMatch && subcategoryMatch
+                ? `/categories/${parentCategoryMatch.slug}/${subcategoryMatch.slug}`
+                : parentCategoryMatch
+                  ? `/categories/${parentCategoryMatch.slug}`
+                  : '/shop'
+            }
+          />
+          <Breadcrumbs items={breadcrumbItems} />
+        </div>
 
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
           {/* LEFT COLUMN */}
@@ -172,13 +295,13 @@ export function ProductDetailsPage() {
                     )}
                   >
                     <ProductVisual
-                      imageSrc={product.imageSrc}
+                      imageSrc={thumb.src}
                       visualType={product.visualType}
                       alt={thumb.label}
                       imageClassName={
-                        idx === 1
+                        galleryImages.length <= 1 && idx === 1
                           ? 'scale-110 object-left'
-                          : idx === 2
+                          : galleryImages.length <= 1 && idx === 2
                             ? 'scale-110 object-right'
                             : ''
                       }
@@ -195,21 +318,41 @@ export function ProductDetailsPage() {
               })}
             </div>
 
-            <div className="relative flex-1 aspect-[4/3] sm:aspect-square w-full overflow-hidden rounded-2xl bg-sv-surface border border-sv-border-subtle">
+            <div className="group relative flex-1 aspect-[4/3] sm:aspect-square w-full overflow-hidden rounded-2xl bg-sv-surface border border-sv-border-subtle">
               <ProductVisual
-                imageSrc={product.imageSrc}
+                imageSrc={activeImageSrc}
                 visualType={product.visualType}
-                alt={product.title}
+                alt={`${product.title} - ${selectedVariant}`}
                 eager
-                imageClassName={
-                  selectedThumb === 1
+                imageClassName={cn(
+                  'transition-transform duration-300 group-hover:scale-[1.04]',
+                  galleryImages.length <= 1 && selectedThumb === 1
                     ? 'scale-105 object-left'
-                    : selectedThumb === 2
+                    : galleryImages.length <= 1 && selectedThumb === 2
                       ? 'scale-105 object-right'
-                      : ''
-                }
+                      : '',
+                )}
               />
-              {selectedThumb === 3 && (
+              {activeColorObj && (
+                <div className="absolute left-3 top-3 inline-flex items-center gap-2 rounded-full bg-sv-bg/85 border border-sv-border-strong px-3 py-1 text-xs font-medium text-sv-offwhite backdrop-blur-sm">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full border border-white/30"
+                    style={{ backgroundColor: activeColorObj.colorHex }}
+                  />
+                  <span>{activeColorObj.name}</span>
+                </div>
+              )}
+              {activeImageSrc && (
+                <button
+                  type="button"
+                  onClick={() => setZoomOpen(true)}
+                  aria-label="Zoom product image"
+                  className="absolute right-3 bottom-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-sv-bg/85 border border-sv-border-strong text-sv-offwhite hover:border-sv-accent hover:text-sv-accent backdrop-blur-sm transition-colors cursor-pointer"
+                >
+                  <ZoomIn className="h-4 w-4" />
+                </button>
+              )}
+              {galleryImages.length <= 1 && selectedThumb === 3 && (
                 <div className="absolute bottom-4 left-4 rounded-full bg-sv-bg/85 border border-sv-border-strong px-3 py-1 text-xs font-medium text-sv-offwhite">
                   360° Studio Preview
                 </div>
@@ -221,7 +364,12 @@ export function ProductDetailsPage() {
           <div className="lg:col-span-6 space-y-5 xl:space-y-6">
             <div className="space-y-2.5">
               <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
+                  {product.brand && (
+                    <span className="inline-block text-xs font-semibold uppercase tracking-wider text-sv-accent">
+                      {product.brand}
+                    </span>
+                  )}
                   <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-sv-offwhite">
                     {product.title}
                   </h1>
@@ -242,16 +390,23 @@ export function ProductDetailsPage() {
                 />
               </div>
 
-              <ProductRating
-                rating={product.rating}
-                reviewCount={product.reviewCount}
-                showReviewsLabel
-              />
+              <div className="flex flex-wrap items-center gap-3">
+                <ProductRating
+                  rating={product.rating}
+                  reviewCount={product.reviewCount}
+                  showReviewsLabel
+                />
+                {effectiveSku && (
+                  <span className="text-[11px] font-mono text-sv-muted border border-sv-border-subtle rounded-md px-2 py-0.5 bg-sv-surface">
+                    SKU: {effectiveSku}
+                  </span>
+                )}
+              </div>
 
               <div className="pt-1">
                 <PriceDisplay
-                  pricePaise={product.pricePaise}
-                  mrpPaise={product.mrpPaise}
+                  pricePaise={effectivePricePaise}
+                  mrpPaise={effectiveMrpPaise}
                   size="lg"
                 />
               </div>
@@ -276,21 +431,33 @@ export function ProductDetailsPage() {
                 <div className="flex flex-wrap items-center gap-2.5">
                   {product.variants.map((variant) => {
                     const isActive = variant.name === selectedVariant;
+                    const variantRow = variantDetails.find(
+                      (v) => v.color.toLowerCase() === variant.name.toLowerCase(),
+                    );
+                    const isVariantAvailable = variantRow
+                      ? variantRow.isAvailable && variantRow.stockQuantity > 0
+                      : product.inStock;
                     return (
                       <button
                         key={variant.id}
                         type="button"
-                        onClick={() => setSelectedVariant(variant.name)}
+                        onClick={() => handleSelectVariant(variant.name)}
                         aria-label={`Select color ${variant.name}`}
                         aria-pressed={isActive}
                         className={cn(
-                          'h-8 w-8 rounded-full border-2 transition-transform cursor-pointer',
+                          'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer',
                           isActive
-                            ? 'border-sv-accent scale-105 ring-2 ring-sv-accent/30'
-                            : 'border-sv-border-strong hover:scale-105'
+                            ? 'border-sv-accent bg-sv-card text-sv-accent ring-1 ring-sv-accent/40'
+                            : 'border-sv-border-strong bg-sv-surface text-sv-offwhite hover:border-sv-accent/60',
+                          !isVariantAvailable && 'opacity-50',
                         )}
-                        style={{ backgroundColor: variant.colorHex }}
-                      />
+                      >
+                        <span
+                          className="h-3.5 w-3.5 rounded-full border border-white/25 shrink-0"
+                          style={{ backgroundColor: variant.colorHex }}
+                        />
+                        <span>{variant.name}</span>
+                      </button>
                     );
                   })}
                 </div>
@@ -298,10 +465,18 @@ export function ProductDetailsPage() {
             )}
 
             <div className="space-y-4 border-t border-sv-border-subtle pt-4">
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4">
                 <span className="text-xs font-medium text-sv-muted">Quantity:</span>
                 <QuantitySelector value={quantity} onChange={setQuantity} />
-                {!product.inStock && (
+                {effectiveInStock ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sv-accent">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>
+                      In Stock
+                      {typeof effectiveStockQty === 'number' ? ` (${effectiveStockQty} available)` : ''}
+                    </span>
+                  </span>
+                ) : (
                   <span className="text-xs font-semibold text-red-300">Currently Out of Stock</span>
                 )}
               </div>
@@ -311,7 +486,7 @@ export function ProductDetailsPage() {
                   size="lg"
                   shape="rounded"
                   fullWidth
-                  disabled={!product.inStock}
+                  disabled={!effectiveInStock}
                   leftIcon={<ShoppingBag className="h-4 w-4" />}
                   onClick={handleAddToCart}
                 >
@@ -321,11 +496,28 @@ export function ProductDetailsPage() {
                   size="lg"
                   shape="rounded"
                   fullWidth
-                  disabled={!product.inStock}
+                  disabled={!effectiveInStock}
                   onClick={handleBuyNow}
                 >
                   Buy Now
                 </SecondaryButton>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl bg-sv-surface border border-sv-border-subtle p-3.5 text-xs">
+                <div className="flex items-center gap-2.5 text-sv-offwhite">
+                  <Truck className="h-4 w-4 text-sv-accent shrink-0" />
+                  <span>
+                    <strong className="font-semibold">Pan-India Delivery</strong>{' '}
+                    <span className="text-sv-muted">· Verified supplier dispatch</span>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5 text-sv-offwhite">
+                  <RotateCcw className="h-4 w-4 text-sv-accent shrink-0" />
+                  <span>
+                    <strong className="font-semibold">Easy Returns</strong>{' '}
+                    <span className="text-sv-muted">· 7-day return window</span>
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -465,7 +657,43 @@ export function ProductDetailsPage() {
             );
           })}
         </section>
+
+        {relatedProducts.length > 0 && (
+          <section className="space-y-5 pt-2">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="text-xl sm:text-2xl font-bold text-sv-offwhite">
+                Related Products
+              </h2>
+            </div>
+            <ProductGrid products={relatedProducts} columns={4} />
+          </section>
+        )}
       </Container>
+
+      {zoomOpen && activeImageSrc && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${product.title} enlarged image`}
+          onClick={() => setZoomOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+        >
+          <button
+            type="button"
+            onClick={() => setZoomOpen(false)}
+            aria-label="Close zoomed image"
+            className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-sv-surface border border-sv-border-strong text-sv-offwhite hover:border-sv-accent hover:text-sv-accent cursor-pointer"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={activeImageSrc}
+            alt={product.title}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] max-w-full rounded-2xl border border-sv-border-strong object-contain bg-sv-surface"
+          />
+        </div>
+      )}
     </main>
   );
 }

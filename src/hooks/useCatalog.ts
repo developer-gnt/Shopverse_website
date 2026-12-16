@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Category, Product } from '../data/catalog';
+import { CATEGORIES, Category, Product } from '../data/catalog';
 import { api } from '../lib/api';
 
 export interface ProductsQueryParams {
@@ -26,12 +26,34 @@ export interface ProductsApiResponse {
   totalPages: number;
 }
 
-export function useCategoriesQuery() {
+export function useCategoriesQuery(parentsOnly = false) {
   return useQuery({
-    queryKey: ['categories'],
+    queryKey: ['categories', parentsOnly ? 'parents' : 'all'],
     queryFn: async () => {
-      const res = await api.get('categories').json<{ categories: Category[] }>();
-      return res.categories;
+      try {
+        const url = parentsOnly ? 'categories?parentsOnly=true' : 'categories';
+        const res = await api.get(url).json<{ categories: Category[] }>();
+        return res.categories;
+      } catch {
+        return CATEGORIES;
+      }
+    },
+  });
+}
+
+export function useCategoryDetailQuery(slug: string | undefined) {
+  return useQuery({
+    queryKey: ['category', slug],
+    enabled: Boolean(slug),
+    queryFn: async () => {
+      try {
+        const res = await api.get(`categories/${slug}`).json<{ category: Category }>();
+        return res.category;
+      } catch {
+        const fallback = CATEGORIES.find((c) => c.slug === slug);
+        if (!fallback) throw new Error('Category not found');
+        return fallback;
+      }
     },
   });
 }

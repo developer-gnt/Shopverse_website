@@ -39,7 +39,7 @@ export function CategoryCard({
           <ProductVisual
             imageSrc={imageSrc}
             visualType={visualType}
-            alt={name}
+            alt={`${name} category`}
             imageClassName="group-hover:scale-[1.03]"
           />
         </div>
@@ -78,11 +78,11 @@ export function CategoryCard({
         <ProductVisual
           imageSrc={imageSrc}
           visualType={visualType}
-          alt={name}
+          alt={`${name} category`}
           imageClassName="group-hover:scale-[1.04]"
         />
       </div>
-      <span className="text-xs sm:text-sm font-semibold text-sv-offwhite group-hover:text-sv-accent transition-colors text-center whitespace-nowrap truncate max-w-full">
+      <span className="text-xs sm:text-sm font-semibold text-sv-offwhite group-hover:text-sv-accent transition-colors text-center line-clamp-2 leading-snug max-w-full">
         {name}
       </span>
     </Link>

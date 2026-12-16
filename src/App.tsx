@@ -14,6 +14,7 @@ import { CustomCursor } from './components/ui/CustomCursor';
 import { AccountPage } from './pages/AccountPage';
 import { CartPage } from './pages/CartPage';
 import { CategoriesPage } from './pages/CategoriesPage';
+import { CategoryDetailPage } from './pages/CategoryDetailPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { DesignSystemPreview } from './pages/DesignSystemPreview';
 import { HomePage } from './pages/HomePage';
@@ -71,8 +72,11 @@ function AppShell() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/categories/:parentSlug" element={<CategoryDetailPage />} />
+          <Route path="/categories/:parentSlug/:subSlug" element={<CategoryDetailPage />} />
           <Route path="/shop" element={<ProductListingPage />} />
           <Route path="/product/:slug" element={<ProductDetailsPage />} />
+          <Route path="/products/:slug" element={<ProductDetailsPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/trending" element={<TrendingPage />} />

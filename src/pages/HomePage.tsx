@@ -34,7 +34,7 @@ const HERO_SLIDES = [
     headlineAccent: 'Every Day.',
     description:
       'Studio-grade noise cancelling headphones, smart wearables, and true wireless earbuds built for focus and travel.',
-    primaryTo: '/shop?category=electronics',
+    primaryTo: '/categories/electronics-gadgets',
     imageSrc: '/src/assets/images/hero_tech_collection_hd_1796639136410.jpg',
     imageAlt: 'Wireless headphones, smartwatch, and true wireless earbuds collection',
   },
@@ -45,7 +45,7 @@ const HERO_SLIDES = [
     headlineAccent: 'Your Space.',
     description:
       'Thoughtfully crafted furniture, lighting, and everyday essentials tailored for modern homes.',
-    primaryTo: '/shop?category=home-living',
+    primaryTo: '/categories/home-decor-lighting',
     imageSrc: '/src/assets/images/banner_home_living_1796635678804.jpg',
     imageAlt: 'Minimalist Scandinavian oatmeal sofa in sunlit living space',
   },
@@ -73,31 +73,39 @@ export function HomePage() {
     return () => window.clearInterval(timer);
   }, [heroPaused]);
 
-  const { data: categories = [] } = useCategoriesQuery();
-  const { data: catalogData } = useProductsQuery({ limit: 50 });
-  const allProducts = catalogData?.products || [];
+  const { data: categories = [] } = useCategoriesQuery(true);
+  const { data: featuredData, isLoading: featuredLoading } = useProductsQuery({
+    featured: featuredTab === 'featured' || undefined,
+    bestSeller: featuredTab === 'best-sellers' || undefined,
+    newArrival: featuredTab === 'new-arrivals' || undefined,
+    limit: 4,
+  });
+  const { data: trendingData, isLoading: trendingLoading } = useProductsQuery({
+    trending: true,
+    category: trendingTab !== 'all' ? trendingTab : undefined,
+    limit: 4,
+  });
 
   const activeSlide = HERO_SLIDES[heroIndex];
   const homeCategories = useMemo(
-    () => categories.filter((cat) => cat.showInHomeRow),
+    () => categories.filter((cat) => !cat.parentId),
     [categories]
   );
 
-  const featuredProducts = useMemo(() => {
-    if (featuredTab === 'best-sellers') {
-      return allProducts.filter((p) => p.isBestSeller).slice(0, 4);
-    }
-    if (featuredTab === 'new-arrivals') {
-      return allProducts.filter((p) => p.isNewArrival).slice(0, 4);
-    }
-    return allProducts.filter((p) => p.isFeatured).slice(0, 4);
-  }, [featuredTab, allProducts]);
+  const featuredProducts = useMemo(
+    () => (featuredData?.products || []).slice(0, 4),
+    [featuredData]
+  );
 
-  const trendingProducts = useMemo(() => {
-    const base = allProducts.filter((p) => p.isTrending);
-    if (trendingTab === 'all') return base.slice(0, 4);
-    return base.filter((p) => p.categorySlug === trendingTab).slice(0, 4);
-  }, [trendingTab, allProducts]);
+  const trendingProducts = useMemo(
+    () => (trendingData?.products || []).slice(0, 4),
+    [trendingData]
+  );
+
+  const featuredColumns: 2 | 3 | 4 =
+    featuredProducts.length === 2 ? 2 : featuredProducts.length === 3 ? 3 : 4;
+  const trendingColumns: 2 | 3 | 4 =
+    trendingProducts.length === 2 ? 2 : trendingProducts.length === 3 ? 3 : 4;
 
   return (
     <main className="pb-14">
@@ -106,75 +114,102 @@ export function HomePage() {
         <div
           onMouseEnter={() => setHeroPaused(true)}
           onMouseLeave={() => setHeroPaused(false)}
-          className="relative w-full overflow-hidden border-b border-sv-border-subtle bg-gradient-to-br from-sv-bg via-sv-surface to-sv-bg"
+          className="relative w-full overflow-hidden border-b border-sv-border-subtle bg-[#151D1B] min-h-[420px] sm:min-h-[480px] lg:min-h-[calc(100svh-4.5rem)] flex items-center"
         >
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[calc(100svh-4.5rem)]">
-            <div className="lg:col-span-6 flex flex-col justify-center px-5 py-10 sm:px-10 sm:py-14 lg:pl-14 lg:pr-10 xl:pl-24 xl:pr-14">
-              <div key={activeSlide.id} className="space-y-4 sm:space-y-5 max-w-xl">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-sv-card/90 border border-sv-border-strong px-3 py-1 text-xs font-semibold text-sv-accent w-fit">
-                  <span>{activeSlide.badge}</span>
-                </span>
+          {/* Single Continuous Full-Width Background Image Carousel */}
+          <div className="absolute inset-0">
+            {HERO_SLIDES.map((slide, idx) => (
+              <img
+                key={slide.id}
+                src={slide.imageSrc}
+                alt={slide.imageAlt}
+                referrerPolicy="no-referrer"
+                aria-hidden={idx !== heroIndex}
+                className={cn(
+                  'absolute inset-0 h-full w-full object-cover object-center transition-all duration-700 ease-out',
+                  idx === heroIndex
+                    ? 'opacity-100 scale-100'
+                    : 'opacity-0 scale-105 pointer-events-none'
+                )}
+              />
+            ))}
+          </div>
 
-                <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-[54px] font-bold leading-[1.1] tracking-tight text-sv-offwhite text-balance">
-                  {activeSlide.headlineStart}
-                  <span className="text-sv-accent">{activeSlide.headlineAccent}</span>
-                </h1>
+          {/* Smooth Dark Gradient Overlay for Text Readability */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#151D1B]/95 via-[#151D1B]/65 to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#151D1B]/80 via-transparent to-[#151D1B]/25"
+          />
 
-                <p className="max-w-lg text-sm sm:text-base lg:text-lg leading-relaxed text-sv-muted">
-                  {activeSlide.description}
-                </p>
+          {/* Foreground Copy & CTAs Over the Image */}
+          <Container className="relative z-10 py-14 sm:py-16 lg:py-20">
+            <div key={activeSlide.id} className="space-y-4 sm:space-y-5 max-w-xl">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sv-card/90 border border-sv-border-strong px-3 py-1 text-xs font-semibold text-sv-accent w-fit backdrop-blur-sm">
+                <span>{activeSlide.badge}</span>
+              </span>
 
-                <div className="flex flex-wrap items-center gap-3 pt-1 sm:pt-2">
-                  <PrimaryButton
-                    size="lg"
-                    rightIcon={<ArrowRight className="h-4 w-4" />}
-                    onClick={() => navigate(activeSlide.primaryTo)}
-                  >
-                    Shop Now
-                  </PrimaryButton>
-                  <SecondaryButton
-                    size="lg"
-                    onClick={() => navigate('/categories')}
-                  >
-                    Explore Categories
-                  </SecondaryButton>
-                </div>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-[54px] font-bold leading-[1.1] tracking-tight text-sv-offwhite text-balance drop-shadow-sm">
+                {activeSlide.headlineStart}
+                <span className="text-sv-accent">{activeSlide.headlineAccent}</span>
+              </h1>
+
+              <p className="max-w-lg text-sm sm:text-base lg:text-lg leading-relaxed text-sv-offwhite/85">
+                {activeSlide.description}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1 sm:pt-2">
+                <PrimaryButton
+                  size="lg"
+                  rightIcon={<ArrowRight className="h-4 w-4" />}
+                  onClick={() => navigate(activeSlide.primaryTo)}
+                >
+                  Shop Now
+                </PrimaryButton>
+                <SecondaryButton
+                  size="lg"
+                  onClick={() => navigate('/categories')}
+                >
+                  Explore Categories
+                </SecondaryButton>
               </div>
             </div>
 
-            <div className="lg:col-span-6 relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[calc(100svh-4.5rem)] overflow-hidden bg-sv-surface">
+            {/* Slide Indicator Dots */}
+            <div className="mt-8 flex items-center gap-2">
               {HERO_SLIDES.map((slide, idx) => (
-                <img
+                <button
                   key={slide.id}
-                  src={slide.imageSrc}
-                  alt={slide.imageAlt}
-                  referrerPolicy="no-referrer"
-                  aria-hidden={idx !== heroIndex}
+                  type="button"
+                  onClick={() => setHeroIndex(idx)}
+                  aria-label={`Show slide ${idx + 1}: ${slide.badge}`}
                   className={cn(
-                    'absolute inset-0 h-full w-full object-cover object-center transition-all duration-700 ease-out',
+                    'h-2 rounded-full transition-all cursor-pointer',
                     idx === heroIndex
-                      ? 'opacity-100 scale-100'
-                      : 'opacity-0 scale-105 pointer-events-none'
+                      ? 'w-6 bg-sv-accent'
+                      : 'w-2 bg-sv-offwhite/40 hover:bg-sv-offwhite/70'
                   )}
                 />
               ))}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-sv-surface to-transparent hidden lg:block z-10"
-              />
             </div>
-          </div>
+          </Container>
         </div>
       </section>
 
       {/* C. Benefits Strip */}
-      <section className="pt-5">
+      <section className="pt-6">
         <Container>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 rounded-2xl bg-sv-surface border border-sv-border-subtle p-4 sm:p-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x lg:divide-sv-border-subtle rounded-2xl bg-sv-surface border border-sv-border-subtle p-4 sm:p-5">
             {BENEFITS.map((item) => {
               const Icon = item.icon;
               return (
-                <div key={item.title} className="flex items-center gap-3 min-w-0">
+                <div
+                  key={item.title}
+                  className="flex items-center gap-3 min-w-0 lg:px-5 first:lg:pl-2 last:lg:pr-2"
+                >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sv-card text-sv-accent border border-sv-border-subtle">
                     <Icon className="h-4 w-4" strokeWidth={1.75} />
                   </div>
@@ -209,16 +244,15 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar pb-2 lg:grid lg:grid-cols-6 lg:overflow-visible lg:pb-0">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
             {homeCategories.map((cat) => (
               <CategoryCard
                 key={cat.id}
                 name={cat.name}
-                to={`/shop?category=${cat.slug}`}
+                to={`/categories/${cat.slug}`}
                 imageSrc={cat.imageSrc}
                 visualType={cat.visualType}
                 variant="compact"
-                className="min-w-[132px] sm:min-w-[155px] lg:min-w-0 shrink-0"
               />
             ))}
           </div>
@@ -254,7 +288,22 @@ export function HomePage() {
             </Link>
           </div>
 
-          <ProductGrid products={featuredProducts} columns={4} />
+          {featuredLoading && featuredProducts.length === 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-[340px] rounded-2xl bg-sv-surface border border-sv-border-subtle animate-pulse"
+                />
+              ))}
+            </div>
+          ) : featuredProducts.length > 0 ? (
+            <ProductGrid products={featuredProducts} columns={featuredColumns} />
+          ) : (
+            <div className="rounded-2xl bg-sv-surface border border-sv-border-subtle p-8 text-center text-sm text-sv-muted">
+              No products available in this collection yet.
+            </div>
+          )}
         </Container>
       </section>
 
@@ -274,7 +323,7 @@ export function HomePage() {
                   <PrimaryButton
                     size="sm"
                     rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                    onClick={() => navigate('/shop?category=electronics')}
+                    onClick={() => navigate('/categories/electronics-gadgets')}
                   >
                     Shop Now
                   </PrimaryButton>
@@ -301,7 +350,7 @@ export function HomePage() {
                 <div className="pt-1">
                   <button
                     type="button"
-                    onClick={() => navigate('/shop?category=home-living')}
+                    onClick={() => navigate('/categories/home-decor-lighting')}
                     className="inline-flex items-center gap-1.5 rounded-full bg-sv-bg px-4 py-2 text-xs font-semibold text-sv-offwhite hover:bg-sv-surface transition-colors cursor-pointer"
                   >
                     <span>Shop Now</span>
@@ -336,10 +385,10 @@ export function HomePage() {
                 onChange={setTrendingTab}
                 items={[
                   { id: 'all', label: 'All' },
-                  { id: 'electronics', label: 'Electronics' },
-                  { id: 'fashion', label: 'Fashion' },
-                  { id: 'home-living', label: 'Home & Living' },
-                  { id: 'beauty', label: 'Beauty' },
+                  { id: 'electronics-gadgets', label: 'Electronics & Gadgets' },
+                  { id: 'fashion-bags-travel', label: 'Fashion & Travel' },
+                  { id: 'home-decor-lighting', label: 'Home & Lighting' },
+                  { id: 'beauty-personal-care', label: 'Beauty & Care' },
                 ]}
               />
             </div>
@@ -353,7 +402,22 @@ export function HomePage() {
             </Link>
           </div>
 
-          <ProductGrid products={trendingProducts} columns={4} />
+          {trendingLoading && trendingProducts.length === 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-[340px] rounded-2xl bg-sv-surface border border-sv-border-subtle animate-pulse"
+                />
+              ))}
+            </div>
+          ) : trendingProducts.length > 0 ? (
+            <ProductGrid products={trendingProducts} columns={trendingColumns} />
+          ) : (
+            <div className="rounded-2xl bg-sv-surface border border-sv-border-subtle p-8 text-center text-sm text-sv-muted">
+              No trending products found for this category.
+            </div>
+          )}
         </Container>
       </section>
     </main>

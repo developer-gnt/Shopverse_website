@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Product } from '../../data/catalog';
 import { cn } from '../../lib/cn';
@@ -15,12 +15,14 @@ export interface ProductCardProps {
 }
 
 export function ProductCard({ product, layout = 'grid', className }: ProductCardProps) {
+  const navigate = useNavigate();
   const addToCart = useShopStore((s) => s.addToCart);
   const toggleWishlist = useShopStore((s) => s.toggleWishlist);
   const wishlistIds = useShopStore((s) => s.wishlistIds);
 
   const isWishlisted = wishlistIds.includes(product.id);
   const defaultVariant = product.variants[0]?.name || 'Standard';
+  const productHref = `/product/${product.slug || product.id}`;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -40,14 +42,16 @@ export function ProductCard({ product, layout = 'grid', className }: ProductCard
   if (layout === 'list') {
     return (
       <article
+        onClick={() => navigate(productHref)}
         className={cn(
-          'group flex flex-col sm:flex-row gap-4 rounded-2xl bg-sv-surface border border-sv-border-subtle p-4',
+          'group flex flex-col sm:flex-row gap-4 rounded-2xl bg-sv-surface border border-sv-border-subtle p-4 cursor-pointer',
           'hover:border-sv-border-strong transition-colors duration-150',
           className
         )}
       >
         <Link
-          to={`/product/${product.slug}`}
+          to={productHref}
+          onClick={(e) => e.stopPropagation()}
           className="relative aspect-[4/3] w-full sm:w-52 shrink-0 overflow-hidden rounded-xl"
         >
           <ProductVisual
@@ -67,9 +71,15 @@ export function ProductCard({ product, layout = 'grid', className }: ProductCard
 
         <div className="flex flex-1 flex-col justify-between gap-3">
           <div className="space-y-1.5">
+            {product.brand && (
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-sv-accent/90">
+                {product.brand}
+              </p>
+            )}
             <div className="flex items-start justify-between gap-2">
               <Link
-                to={`/product/${product.slug}`}
+                to={productHref}
+                onClick={(e) => e.stopPropagation()}
                 className="text-base font-bold text-sv-offwhite hover:text-sv-accent transition-colors"
               >
                 {product.title}
@@ -100,14 +110,16 @@ export function ProductCard({ product, layout = 'grid', className }: ProductCard
 
   return (
     <article
+      onClick={() => navigate(productHref)}
       className={cn(
-        'group flex flex-col rounded-2xl bg-sv-surface border border-sv-border-subtle p-2.5 sm:p-3.5',
+        'group flex flex-col rounded-2xl bg-sv-surface border border-sv-border-subtle p-2.5 sm:p-3.5 cursor-pointer',
         'hover:border-sv-border-strong transition-colors duration-150',
         className
       )}
     >
       <Link
-        to={`/product/${product.slug}`}
+        to={productHref}
+        onClick={(e) => e.stopPropagation()}
         className="relative aspect-[4/3] w-full overflow-hidden rounded-xl mb-2.5 sm:mb-3"
       >
         <ProductVisual
@@ -128,8 +140,14 @@ export function ProductCard({ product, layout = 'grid', className }: ProductCard
 
       <div className="flex flex-1 flex-col justify-between gap-2.5 sm:gap-3">
         <div className="space-y-1 min-w-0">
+          {product.brand && (
+            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-sv-accent/90 truncate">
+              {product.brand}
+            </p>
+          )}
           <Link
-            to={`/product/${product.slug}`}
+            to={productHref}
+            onClick={(e) => e.stopPropagation()}
             className="block text-[13px] sm:text-[15px] font-semibold text-sv-offwhite hover:text-sv-accent transition-colors truncate"
             title={product.title}
           >
