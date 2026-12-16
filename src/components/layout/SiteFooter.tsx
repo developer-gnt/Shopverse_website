@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, Mail, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
@@ -27,7 +27,6 @@ const SUPPORT_LINKS = [
 const LEGAL_LINKS = [
   { label: 'Privacy Policy', to: '/privacy' },
   { label: 'Terms of Service', to: '/terms' },
-  { label: 'Design System', to: '/design-system' },
 ];
 
 const PAYMENT_METHODS = ['UPI', 'Cards', 'Net Banking'];
@@ -171,11 +170,11 @@ export function SiteFooter() {
               </div>
               <div>
                 <p className="text-sv-muted/80 text-[11px]">Service Hours</p>
-                <p className="text-sv-muted">Mon–Sat, 9 AM – 7 PM IST</p>
+                <p className="text-sv-muted">Monâ€“Sat, 9 AM â€“ 7 PM IST</p>
               </div>
               <div>
                 <p className="text-sv-muted/80 text-[11px]">Fulfillment</p>
-                <p className="text-sv-muted">Pan-India · Prepaid Only</p>
+                <p className="text-sv-muted">Pan-India Â· Prepaid Only</p>
               </div>
             </div>
           </div>
@@ -183,7 +182,7 @@ export function SiteFooter() {
 
         {/* Bottom Copyright & Payment Bar */}
         <div className="mt-10 flex flex-col gap-4 border-t border-sv-border-subtle pt-6 text-xs text-sv-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} ShopVerse. All rights reserved.</p>
+          <p>Â© {new Date().getFullYear()} ShopVerse. All rights reserved.</p>
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-sv-muted mr-1">

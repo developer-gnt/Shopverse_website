@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
   ChevronDown,
@@ -80,8 +80,16 @@ export function SiteHeader({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
+  const hasCategoryQuery =
+    location.pathname === '/shop' && Boolean(new URLSearchParams(location.search).get('category'));
   const isActivePath = (path: string) => {
     if (path === '/') return location.pathname === '/';
+    if (path === '/categories') {
+      return location.pathname.startsWith('/categories') || hasCategoryQuery;
+    }
+    if (path === '/shop') {
+      return location.pathname.startsWith('/shop') && !hasCategoryQuery;
+    }
     return location.pathname.startsWith(path);
   };
 
@@ -290,8 +298,8 @@ export function SiteHeader({
         {/* Expandable Search Bar */}
         {searchOpen && (
           <div className="border-t border-sv-border-subtle py-3">
-            <form onSubmit={handleSearchFormSubmit} className="flex items-center gap-2">
-              <div className="relative flex-1">
+            <form onSubmit={handleSearchFormSubmit} className="flex items-center gap-2 min-w-0">
+              <div className="relative flex-1 min-w-0">
                 <Search
                   className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-sv-muted"
                   strokeWidth={1.75}
@@ -307,7 +315,7 @@ export function SiteHeader({
               </div>
               <button
                 type="submit"
-                className="h-10 rounded-xl bg-sv-offwhite px-4 text-xs font-semibold text-sv-bg hover:bg-sv-accent transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="h-10 rounded-xl bg-sv-offwhite px-3 sm:px-4 text-xs font-semibold text-sv-bg hover:bg-sv-accent transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Search
               </button>

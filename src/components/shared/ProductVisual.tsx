@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { LayoutGrid } from 'lucide-react';
 import { VisualType } from '../../data/catalog';
+import { resolveMediaUrl } from '../../lib/api';
 import { cn } from '../../lib/cn';
 
 interface ProductVisualProps {
@@ -21,18 +22,19 @@ export function ProductVisual({
   eager = false,
 }: ProductVisualProps) {
   const [imgError, setImgError] = useState(false);
+  const resolvedSrc = resolveMediaUrl(imageSrc);
 
-  if (imageSrc && !imgError) {
+  if (resolvedSrc && !imgError) {
     return (
       <div className={cn('relative h-full w-full overflow-hidden bg-[#1F2622]', className)}>
         <img
-          src={imageSrc}
+          src={resolvedSrc}
           alt={alt}
           referrerPolicy="no-referrer"
           loading={eager ? 'eager' : 'lazy'}
           onError={() => setImgError(true)}
           className={cn(
-            'h-full w-full object-cover object-center transition-transform duration-300',
+            'absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300',
             imageClassName
           )}
         />

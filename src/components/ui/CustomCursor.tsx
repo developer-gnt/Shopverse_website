@@ -19,13 +19,15 @@ export function CustomCursor() {
 
   useEffect(() => {
     const finePointer = window.matchMedia('(pointer: fine)').matches;
+    const hoverCapable = window.matchMedia('(hover: hover)').matches;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!finePointer || reducedMotion) {
+    const isDesktopViewport = window.matchMedia('(min-width: 768px)').matches;
+    if (!finePointer || !hoverCapable || reducedMotion || !isDesktopViewport) {
+      document.documentElement.classList.remove('has-custom-cursor');
       return;
     }
 
     setEnabled(true);
-    document.documentElement.classList.add('has-custom-cursor');
 
     let isHovering = false;
     let isPressed = false;
@@ -52,6 +54,7 @@ export function CustomCursor() {
     };
 
     const handleMove = (e: MouseEvent) => {
+      document.documentElement.classList.add('has-custom-cursor');
       const { clientX, clientY } = e;
       target.current.x = clientX;
       target.current.y = clientY;
@@ -76,6 +79,7 @@ export function CustomCursor() {
     };
 
     const handleLeave = () => {
+      document.documentElement.classList.remove('has-custom-cursor');
       isVisible = false;
       isHovering = false;
       isPressed = false;

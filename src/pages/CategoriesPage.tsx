@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { Layers, Search, Sparkles } from 'lucide-react';
 import { getParentCategoryImage } from '../data/categoryImages';
 import { Container } from '../components/layout/Container';
@@ -106,7 +106,7 @@ export function CategoriesPage() {
                 name={category.name}
                 descriptor={
                   category.subcategories?.length
-                    ? `${category.subcategories.length} subcategories · ${category.descriptor}`
+                    ? `${category.subcategories.length} subcategories Â· ${category.descriptor}`
                     : category.descriptor
                 }
                 to={`/categories/${category.slug}`}

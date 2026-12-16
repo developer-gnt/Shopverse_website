@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,7 +19,7 @@ import { Container } from '../components/layout/Container';
 import { CheckoutProgress } from '../components/shared/CheckoutProgress';
 import { OrderSummary, SummaryLineItem } from '../components/shared/OrderSummary';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
-import { FormInput } from '../components/ui/Controls';
+import { FormInput, FormSelect } from '../components/ui/Controls';
 import { EmptyState, SurfaceCard } from '../components/ui/SurfaceAndStates';
 import { useProductsQuery } from '../hooks/useCatalog';
 import { api, extractApiError } from '../lib/api';
@@ -30,6 +30,45 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useShopStore } from '../store/useStore';
 
 type ShippingAddressValues = z.infer<typeof ShippingAddressSchema>;
+
+const INDIAN_STATES = [
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chhattisgarh',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+  'Andaman and Nicobar Islands',
+  'Chandigarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi',
+  'Jammu and Kashmir',
+  'Ladakh',
+  'Lakshadweep',
+  'Puducherry',
+];
 type PrepaidMethod = 'upi' | 'card' | 'netbanking';
 
 interface RazorpayPaymentResponse {
@@ -136,8 +175,12 @@ export function CheckoutPage() {
   useEffect(() => {
     api
       .get('checkout/config')
-      .json<{ razorpayMode: 'live' | 'preview' }>()
-      .then((res) => setRazorpayMode(res.razorpayMode))
+      .json<{ razorpayMode?: 'live' | 'preview'; mode?: string }>()
+      .then((res) => {
+        const resolvedMode =
+          res.razorpayMode ?? (res.mode === 'live_or_test_key' ? 'live' : 'preview');
+        setRazorpayMode(resolvedMode);
+      })
       .catch(() => {});
   }, []);
 
@@ -159,19 +202,45 @@ export function CheckoutPage() {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<ShippingAddressValues>({
     resolver: zodResolver(ShippingAddressSchema),
+    mode: 'onChange',
     defaultValues: {
-      fullName: 'John Doe',
-      phone: '+91 9876543210',
-      address: 'House No. 12, Building Street',
-      city: 'Mumbai',
-      state: 'Maharashtra',
-      pincode: '400070',
+      fullName: '',
+      phone: '',
+      address: '',
+      city: '',
+      state: '',
+      pincode: '',
       saveAddress: true,
     },
   });
+
+  const watchedPincode = watch('pincode');
+
+  // Auto-populate State (and City if empty) when a valid 6-digit Indian pincode is entered
+  useEffect(() => {
+    const clean = (watchedPincode || '').trim();
+    if (!/^\d{6}$/.test(clean)) return;
+    const controller = new AbortController();
+    fetch(`https://api.postalpincode.in/pincode/${clean}`, { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: Array<{ Status?: string; PostOffice?: Array<{ State?: string; District?: string }> }> | null) => {
+        const po = data?.[0]?.Status === 'Success' ? data[0].PostOffice?.[0] : undefined;
+        if (po?.State) {
+          setValue('state', po.State, { shouldValidate: true });
+        }
+        if (po?.District && !watch('city')?.trim()) {
+          setValue('city', po.District, { shouldValidate: true });
+        }
+      })
+      .catch(() => {
+        // Ignore offline/network errors; user can select manually
+      });
+    return () => controller.abort();
+  }, [watchedPincode, setValue, watch]);
 
   // Load saved address if user is signed in
   useEffect(() => {
@@ -218,11 +287,19 @@ export function CheckoutPage() {
         })
         .json<CreatedOrderResponse>();
 
-      if (created.razorpay.mode === 'preview') {
-        // Trigger backend HMAC-SHA256 webhook verification in preview mode
+      const rzpOrder = created.razorpay ?? {
+        id: created.order.razorpayOrderId,
+        amount: created.order.totalPaise,
+        currency: 'INR' as const,
+        mode: razorpayMode,
+        keyId: null,
+      };
+
+      if (rzpOrder.mode === 'preview') {
+        // Trigger backend preview verification in preview mode
         const verified = await api
           .post('checkout/preview-verify', {
-            json: { razorpayOrderId: created.razorpay.id },
+            json: { razorpayOrderId: rzpOrder.id },
           })
           .json<{ order: CreatedOrderResponse['order'] }>();
 
@@ -342,8 +419,8 @@ export function CheckoutPage() {
                 <ShieldCheck className="h-3.5 w-3.5" />
                 <span>
                   {confirmedOrder.paymentStatus === 'paid'
-                    ? 'Payment Successful · Verified via Razorpay'
-                    : 'Order Received · Awaiting Confirmation'}
+                    ? 'Payment Successful Â· Verified via Razorpay'
+                    : 'Order Received Â· Awaiting Confirmation'}
                 </span>
               </span>
 
@@ -416,7 +493,7 @@ export function CheckoutPage() {
                 </div>
                 <div className="text-xs">
                   <p className="font-semibold text-sv-offwhite">Pan-India Delivery</p>
-                  <p className="text-sv-muted">Estimated 3–5 business days</p>
+                  <p className="text-sv-muted">Estimated 3â€“5 business days</p>
                 </div>
               </div>
             </div>
@@ -431,7 +508,7 @@ export function CheckoutPage() {
                 <p className="font-semibold text-sv-offwhite">{savedAddress.fullName}</p>
                 <p>{savedAddress.address}</p>
                 <p>
-                  {savedAddress.city}, {savedAddress.state} — {savedAddress.pincode}
+                  {savedAddress.city}, {savedAddress.state} â€” {savedAddress.pincode}
                 </p>
                 <p>Phone: {savedAddress.phone}</p>
               </div>
@@ -471,20 +548,33 @@ export function CheckoutPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormInput
                         label="Full Name"
+                        autoComplete="name"
+                        placeholder="Enter your full name"
                         required
                         error={errors.fullName?.message}
                         {...register('fullName')}
                       />
                       <FormInput
                         label="Phone Number"
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel"
+                        maxLength={14}
+                        placeholder="e.g. 9876543210"
                         required
                         error={errors.phone?.message}
-                        {...register('phone')}
+                        {...register('phone', {
+                          onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                            e.target.value = e.target.value.replace(/[^\d+\s-]/g, '');
+                          },
+                        })}
                       />
                     </div>
 
                     <FormInput
                       label="Address"
+                      autoComplete="street-address"
+                      placeholder="House / Flat No., Building, Street, Area"
                       required
                       error={errors.address?.message}
                       {...register('address')}
@@ -493,21 +583,41 @@ export function CheckoutPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <FormInput
                         label="City"
+                        autoComplete="address-level2"
+                        placeholder="e.g. Mumbai"
                         required
                         error={errors.city?.message}
                         {...register('city')}
                       />
-                      <FormInput
+                      <FormSelect
                         label="State"
+                        autoComplete="address-level1"
                         required
                         error={errors.state?.message}
                         {...register('state')}
-                      />
+                      >
+                        <option value="" className="bg-sv-bg text-sv-muted">
+                          Select State / UT
+                        </option>
+                        {INDIAN_STATES.map((st) => (
+                          <option key={st} value={st} className="bg-sv-bg text-sv-offwhite">
+                            {st}
+                          </option>
+                        ))}
+                      </FormSelect>
                       <FormInput
                         label="Pincode"
+                        inputMode="numeric"
+                        autoComplete="postal-code"
+                        maxLength={6}
+                        placeholder="6-digit pincode"
                         required
                         error={errors.pincode?.message}
-                        {...register('pincode')}
+                        {...register('pincode', {
+                          onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                            e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+                          },
+                        })}
                       />
                     </div>
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -183,7 +183,7 @@ export function ProductDetailsPage() {
   const handleAddToCart = () => {
     if (!effectiveInStock) return;
     addToCart(product.id, selectedVariant, quantity);
-    toast.success(`Added ${quantity} × ${product.title} (${selectedVariant}) to cart`);
+    toast.success(`Added ${quantity} Ã— ${product.title} (${selectedVariant}) to cart`);
   };
 
   const handleBuyNow = () => {
@@ -306,13 +306,6 @@ export function ProductDetailsPage() {
                             : ''
                       }
                     />
-                    {thumb.isVideo && (
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-sv-offwhite">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sv-offwhite text-sv-bg">
-                          <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
-                        </span>
-                      </span>
-                    )}
                   </button>
                 );
               })}
@@ -354,7 +347,7 @@ export function ProductDetailsPage() {
               )}
               {galleryImages.length <= 1 && selectedThumb === 3 && (
                 <div className="absolute bottom-4 left-4 rounded-full bg-sv-bg/85 border border-sv-border-strong px-3 py-1 text-xs font-medium text-sv-offwhite">
-                  360° Studio Preview
+                  360Â° Studio Preview
                 </div>
               )}
             </div>
@@ -508,14 +501,14 @@ export function ProductDetailsPage() {
                   <Truck className="h-4 w-4 text-sv-accent shrink-0" />
                   <span>
                     <strong className="font-semibold">Pan-India Delivery</strong>{' '}
-                    <span className="text-sv-muted">· Verified supplier dispatch</span>
+                    <span className="text-sv-muted">Â· Verified supplier dispatch</span>
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 text-sv-offwhite">
                   <RotateCcw className="h-4 w-4 text-sv-accent shrink-0" />
                   <span>
                     <strong className="font-semibold">Easy Returns</strong>{' '}
-                    <span className="text-sv-muted">· 7-day return window</span>
+                    <span className="text-sv-muted">Â· 7-day return window</span>
                   </span>
                 </div>
               </div>

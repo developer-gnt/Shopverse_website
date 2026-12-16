@@ -1,4 +1,4 @@
-export type VisualType =
+﻿export type VisualType =
   | 'image'
   | 'lamp'
   | 'speaker'
@@ -51,6 +51,7 @@ export interface Product {
   isNewArrival?: boolean;
   isTrending?: boolean;
   imageSrc?: string;
+  images?: string[];
   visualType: VisualType;
   features: string[];
   description: string;
@@ -80,6 +81,7 @@ export interface Category {
   description?: string | null;
   productCount: number;
   imageSrc?: string;
+  images?: string[];
   visualType: VisualType;
   showInHomeRow?: boolean;
   parentId?: string | null;
@@ -326,7 +328,7 @@ export const PRODUCTS: Product[] = [
       { id: 'v-olive', name: 'Olive Strap', colorHex: '#596351' },
     ],
     specs: [
-      { label: 'Display', value: '1.78" AMOLED (368×448)' },
+      { label: 'Display', value: '1.78" AMOLED (368Ã—448)' },
       { label: 'Battery', value: 'Up to 7 Days Typical Use' },
       { label: 'Water Rating', value: 'IP68' },
       { label: 'Compatibility', value: 'iOS & Android' },
@@ -420,7 +422,7 @@ export const PRODUCTS: Product[] = [
     ],
     specs: [
       { label: 'Brightness', value: '600 Lumens' },
-      { label: 'Color Temp', value: '2700K – 5000K' },
+      { label: 'Color Temp', value: '2700K â€“ 5000K' },
       { label: 'Power', value: 'USB-C 10W' },
     ],
     reviews: [],
@@ -429,7 +431,7 @@ export const PRODUCTS: Product[] = [
     id: 'prod-5',
     slug: 'bluetooth-speaker',
     title: 'Bluetooth Speaker',
-    subtitle: '360° Spatial Portable Audio',
+    subtitle: '360Â° Spatial Portable Audio',
     categorySlug: 'electronics',
     categoryName: 'Electronics',
     subcategory: 'Speakers',
@@ -443,7 +445,7 @@ export const PRODUCTS: Product[] = [
     imageSrc: '/src/assets/images/product_bluetooth_speaker_1796638058591.jpg',
     visualType: 'image',
     features: [
-      '360° Omnidirectional Sound',
+      '360Â° Omnidirectional Sound',
       '15-Hour Playtime',
       'IPX7 Splashproof Enclosure',
       'USB-C Fast Charging',
@@ -551,7 +553,7 @@ export const PRODUCTS: Product[] = [
     visualType: 'image',
     features: [
       '14.2" Liquid Retina Display',
-      '16GB Unified Memory · 512GB SSD',
+      '16GB Unified Memory Â· 512GB SSD',
       'Up to 18 Hours Battery Life',
       'Precision Aluminum Unibody',
     ],
@@ -562,7 +564,7 @@ export const PRODUCTS: Product[] = [
       { id: 'v-space-grey', name: 'Space Grey', colorHex: '#434945' },
     ],
     specs: [
-      { label: 'Display', value: '14.2" IPS 2560×1600' },
+      { label: 'Display', value: '14.2" IPS 2560Ã—1600' },
       { label: 'Memory / Storage', value: '16GB RAM / 512GB NVMe SSD' },
       { label: 'Weight', value: '1.24 kg' },
     ],
@@ -624,7 +626,7 @@ export const PRODUCTS: Product[] = [
     features: [
       '20% Eau de Parfum Concentration',
       'Woody Citrus Botanical Notes',
-      '8–10 Hour Skin Longevity',
+      '8â€“10 Hour Skin Longevity',
     ],
     description:
       'A refined botanical fragrance opening with crisp bergamot and settling into warm cedarwood, moss, and clean vetiver.',
@@ -660,7 +662,7 @@ export const PRODUCTS: Product[] = [
       'Curved architectural silhouette tailored in breathable oatmeal linen to bring calm proportions to modern living spaces.',
     variants: [{ id: 'v-oatmeal', name: 'Oatmeal Linen', colorHex: '#D8CFC2' }],
     specs: [
-      { label: 'Dimensions', value: '168 × 86 × 78 cm' },
+      { label: 'Dimensions', value: '168 Ã— 86 Ã— 78 cm' },
       { label: 'Frame', value: 'Solid Oak & Engineered Hardwood' },
     ],
     reviews: [],
