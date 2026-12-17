@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "http://194.164.151.17:4100/api/:path*"
+    },
+    {
+      "source": "/uploads/:path*",
+      "destination": "http://194.164.151.17:4100/uploads/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, Mail, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
@@ -174,7 +174,7 @@ export function SiteFooter() {
               </div>
               <div>
                 <p className="text-sv-muted/80 text-[11px]">Fulfillment</p>
-                <p className="text-sv-muted">Pan-India Â· Prepaid Only</p>
+                <p className="text-sv-muted">Pan-India · Prepaid Only</p>
               </div>
             </div>
           </div>

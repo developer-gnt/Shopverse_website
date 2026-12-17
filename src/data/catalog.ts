@@ -1,4 +1,4 @@
-﻿export type VisualType =
+export type VisualType =
   | 'image'
   | 'lamp'
   | 'speaker'
@@ -553,7 +553,7 @@ export const PRODUCTS: Product[] = [
     visualType: 'image',
     features: [
       '14.2" Liquid Retina Display',
-      '16GB Unified Memory Â· 512GB SSD',
+      '16GB Unified Memory · 512GB SSD',
       'Up to 18 Hours Battery Life',
       'Precision Aluminum Unibody',
     ],

@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -419,8 +419,8 @@ export function CheckoutPage() {
                 <ShieldCheck className="h-3.5 w-3.5" />
                 <span>
                   {confirmedOrder.paymentStatus === 'paid'
-                    ? 'Payment Successful Â· Verified via Razorpay'
-                    : 'Order Received Â· Awaiting Confirmation'}
+                    ? 'Payment Successful · Verified via Razorpay'
+                    : 'Order Received · Awaiting Confirmation'}
                 </span>
               </span>
 

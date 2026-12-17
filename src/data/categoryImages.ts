@@ -174,6 +174,9 @@ export const SUBCATEGORY_IMAGES: Record<string, string> = {
 };
 
 export function getParentCategoryImage(parentSlug: string, apiImageSrc?: string | null): string | undefined {
+  if (apiImageSrc && (/^(https?:|\/uploads\/|\/images\/categories\/)/i.test(apiImageSrc))) {
+    return apiImageSrc;
+  }
   return PARENT_CATEGORY_IMAGES[parentSlug] ?? apiImageSrc ?? undefined;
 }
 
@@ -182,6 +185,9 @@ export function getSubcategoryImage(
   parentSlug?: string,
   apiImageSrc?: string | null,
 ): string | undefined {
+  if (apiImageSrc && (/^(https?:|\/uploads\/|\/images\/subcategories\/)/i.test(apiImageSrc))) {
+    return apiImageSrc;
+  }
   if (parentSlug) {
     const key = `${parentSlug}/${subSlug}`;
     if (SUBCATEGORY_IMAGES[key]) {
@@ -194,5 +200,5 @@ export function getSubcategoryImage(
   if (suffixMatch) {
     return suffixMatch[1];
   }
-  return apiImageSrc && apiImageSrc.includes('/subcategories/') ? apiImageSrc : undefined;
+  return undefined;
 }

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -32,7 +32,7 @@ import {
 } from '../components/ui/Controls';
 import { EmptyState, LoadingState } from '../components/ui/SurfaceAndStates';
 import { useCategoriesQuery, useProductDetailQuery, useProductsQuery } from '../hooks/useCatalog';
-import { api, extractApiError } from '../lib/api';
+import { api, extractApiError, resolveMediaUrl } from '../lib/api';
 import { cn } from '../lib/cn';
 import { useAuthStore } from '../store/useAuthStore';
 import { useShopStore } from '../store/useStore';
@@ -501,14 +501,14 @@ export function ProductDetailsPage() {
                   <Truck className="h-4 w-4 text-sv-accent shrink-0" />
                   <span>
                     <strong className="font-semibold">Pan-India Delivery</strong>{' '}
-                    <span className="text-sv-muted">Â· Verified supplier dispatch</span>
+                    <span className="text-sv-muted">· Verified supplier dispatch</span>
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 text-sv-offwhite">
                   <RotateCcw className="h-4 w-4 text-sv-accent shrink-0" />
                   <span>
                     <strong className="font-semibold">Easy Returns</strong>{' '}
-                    <span className="text-sv-muted">Â· 7-day return window</span>
+                    <span className="text-sv-muted">· 7-day return window</span>
                   </span>
                 </div>
               </div>
@@ -680,7 +680,7 @@ export function ProductDetailsPage() {
             <X className="h-5 w-5" />
           </button>
           <img
-            src={activeImageSrc}
+            src={resolveMediaUrl(activeImageSrc)}
             alt={product.title}
             onClick={(e) => e.stopPropagation()}
             className="max-h-[85vh] max-w-full rounded-2xl border border-sv-border-strong object-contain bg-sv-surface"

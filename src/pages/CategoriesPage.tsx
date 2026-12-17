@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Layers, Search, Sparkles } from 'lucide-react';
 import { getParentCategoryImage } from '../data/categoryImages';
 import { Container } from '../components/layout/Container';
@@ -10,7 +10,12 @@ import { EmptyState, LoadingState } from '../components/ui/SurfaceAndStates';
 import { useCategoriesQuery } from '../hooks/useCatalog';
 
 export function CategoriesPage() {
-  const { data: parentCategories = [], isLoading } = useCategoriesQuery(true);
+  const {
+    data: parentCategories = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useCategoriesQuery(true);
   const [searchTerm, setSearchTerm] = useState('');
 
   const visibleParents = useMemo(() => {
@@ -90,6 +95,15 @@ export function CategoriesPage() {
 
         {isLoading && parentCategories.length === 0 ? (
           <LoadingState label="Loading categories..." />
+        ) : isError && parentCategories.length === 0 ? (
+          <EmptyState
+            title="Unable to load categories"
+            description="Could not reach the ShopVerse catalog service. Please try again."
+            actionLabel="Retry"
+            onAction={() => {
+              void refetch();
+            }}
+          />
         ) : visibleParents.length === 0 ? (
           <EmptyState
             title="No matching categories"
@@ -106,7 +120,7 @@ export function CategoriesPage() {
                 name={category.name}
                 descriptor={
                   category.subcategories?.length
-                    ? `${category.subcategories.length} subcategories Â· ${category.descriptor}`
+                    ? `${category.subcategories.length} subcategories · ${category.descriptor}`
                     : category.descriptor
                 }
                 to={`/categories/${category.slug}`}
