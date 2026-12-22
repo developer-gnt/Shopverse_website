@@ -17,7 +17,7 @@ export function CartPage() {
   const updateCartQty = useShopStore((s) => s.updateCartQty);
   const removeFromCart = useShopStore((s) => s.removeFromCart);
 
-  const { data } = useProductsQuery({ limit: 50 });
+  const { data } = useProductsQuery({ limit: 500 });
   const catalogProducts = data?.products || [];
 
   const resolvedItems = useMemo<SummaryLineItem[]>(() => {

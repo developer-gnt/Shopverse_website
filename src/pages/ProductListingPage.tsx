@@ -39,7 +39,7 @@ export function ProductListingPage() {
   const { data: categories = [] } = useCategoriesQuery();
   const { data: facetPoolData } = useProductsQuery({
     category: categorySlug || undefined,
-    limit: 50,
+    limit: 500,
   });
 
   const {

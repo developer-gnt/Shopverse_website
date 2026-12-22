@@ -18,7 +18,7 @@ export function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
   const wishlistIds = useShopStore((s) => s.wishlistIds);
   const toggleWishlist = useShopStore((s) => s.toggleWishlist);
   const addToCart = useShopStore((s) => s.addToCart);
-  const { data: catalogData } = useProductsQuery({ limit: 100 });
+  const { data: catalogData } = useProductsQuery({ limit: 500 });
 
   if (!open) return null;
 

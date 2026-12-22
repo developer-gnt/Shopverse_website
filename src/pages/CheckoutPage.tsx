@@ -162,7 +162,7 @@ export function CheckoutPage() {
   const clearCart = useShopStore((s) => s.clearCart);
   const authUser = useAuthStore((s) => s.user);
 
-  const { data: catalogData } = useProductsQuery({ limit: 50 });
+  const { data: catalogData } = useProductsQuery({ limit: 500 });
   const catalogProducts = catalogData?.products || [];
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
