@@ -29,6 +29,7 @@ export interface ProductsApiResponse {
 export function useCategoriesQuery(parentsOnly = false) {
   return useQuery({
     queryKey: ['categories', parentsOnly ? 'parents' : 'all'],
+    staleTime: 5 * 60_000,
     queryFn: async () => {
       const url = parentsOnly ? 'categories?parentsOnly=true' : 'categories';
       const res = await api.get(url).json<{ categories: Category[] }>();
@@ -41,6 +42,7 @@ export function useCategoryDetailQuery(slug: string | undefined) {
   return useQuery({
     queryKey: ['category', slug],
     enabled: Boolean(slug),
+    staleTime: 5 * 60_000,
     queryFn: async () => {
       const res = await api.get(`categories/${slug}`).json<{ category: Category }>();
       return res.category;
@@ -48,9 +50,13 @@ export function useCategoryDetailQuery(slug: string | undefined) {
   });
 }
 
-export function useProductsQuery(params: ProductsQueryParams = {}) {
+export function useProductsQuery(
+  params: ProductsQueryParams = {},
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: ['products', params],
+    enabled: options?.enabled ?? true,
     queryFn: async () => {
       const searchParams = new URLSearchParams();
       if (params.category) searchParams.set('category', params.category);

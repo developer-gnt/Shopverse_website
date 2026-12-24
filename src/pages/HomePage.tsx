@@ -102,10 +102,8 @@ export function HomePage() {
     [trendingData]
   );
 
-  const featuredColumns: 2 | 3 | 4 =
-    featuredProducts.length === 2 ? 2 : featuredProducts.length === 3 ? 3 : 4;
-  const trendingColumns: 2 | 3 | 4 =
-    trendingProducts.length === 2 ? 2 : trendingProducts.length === 3 ? 3 : 4;
+  const featuredColumns: 2 | 3 | 4 = 4;
+  const trendingColumns: 2 | 3 | 4 = 4;
 
   return (
     <main className="pb-14">
@@ -124,6 +122,7 @@ export function HomePage() {
                 src={slide.imageSrc}
                 alt={slide.imageAlt}
                 referrerPolicy="no-referrer"
+                decoding="async"
                 aria-hidden={idx !== heroIndex}
                 className={cn(
                   'absolute inset-0 h-full w-full object-cover object-center transition-all duration-700 ease-out',
@@ -334,6 +333,8 @@ export function HomePage() {
                   src="/src/assets/images/product_tws_earbuds_1796635680215.jpg"
                   alt="Upgrade Your Everyday Life earbuds"
                   referrerPolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
@@ -363,6 +364,8 @@ export function HomePage() {
                   src="/src/assets/images/banner_home_living_1796635678804.jpg"
                   alt="Make Your Space Better sofa"
                   referrerPolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </div>

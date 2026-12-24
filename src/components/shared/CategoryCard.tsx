@@ -35,7 +35,7 @@ export function CategoryCard({
           className
         )}
       >
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl mb-3">
+        <div className="relative aspect-square w-full overflow-hidden rounded-xl mb-3">
           <ProductVisual
             imageSrc={imageSrc}
             visualType={visualType}
@@ -74,7 +74,7 @@ export function CategoryCard({
         className
       )}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl mb-2.5">
+      <div className="relative aspect-square w-full overflow-hidden rounded-xl mb-2.5">
         <ProductVisual
           imageSrc={imageSrc}
           visualType={visualType}

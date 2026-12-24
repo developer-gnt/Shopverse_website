@@ -26,12 +26,13 @@ export function CartItemRow({
       <div className="flex items-center gap-4 min-w-0">
         <Link
           to={`/product/${product.slug}`}
-          className="h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-sv-border-subtle"
+          className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-sv-border-subtle"
         >
           <ProductVisual
             imageSrc={product.imageSrc}
             visualType={product.visualType}
             alt={product.title}
+            fit="contain"
           />
         </Link>
 

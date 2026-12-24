@@ -23,22 +23,28 @@ interface ShopStoreState {
   setAppliedPromo: (promo: PromoRecord | null) => void;
 }
 
-function syncCartItemToServer(productId: string, variantName: string, quantity: number) {
+function syncCartItemToServer(
+  productId: string,
+  variantName: string,
+  quantity: number,
+  onErrorRevert?: () => void,
+) {
   if (!getInMemoryAuthToken() && !isAuthenticatedSession()) return;
   api
     .put('cart/items', { json: { productId, variantName, quantity } })
     .catch(() => {
-      // ignore offline sync error
+      onErrorRevert?.();
     });
 }
 
-function syncWishlistToServer(productId: string, add: boolean) {
+function syncWishlistToServer(productId: string, add: boolean, onErrorRevert?: () => void) {
   if (!getInMemoryAuthToken() && !isAuthenticatedSession()) return;
-  if (add) {
-    api.post('wishlist', { json: { productId } }).catch(() => {});
-  } else {
-    api.delete(`wishlist/${encodeURIComponent(productId)}`).catch(() => {});
-  }
+  const req = add
+    ? api.post('wishlist', { json: { productId } })
+    : api.delete(`wishlist/${encodeURIComponent(productId)}`);
+  req.catch(() => {
+    onErrorRevert?.();
+  });
 }
 
 export const useShopStore = create<ShopStoreState>()(
@@ -49,6 +55,7 @@ export const useShopStore = create<ShopStoreState>()(
       appliedPromo: null,
 
       addToCart: (productId, variantName, quantity = 1) => {
+        const prevItems = get().cartItems;
         let nextQty = quantity;
         set((state) => {
           const idx = state.cartItems.findIndex(
@@ -64,10 +71,11 @@ export const useShopStore = create<ShopStoreState>()(
             cartItems: [...state.cartItems, { productId, variantName, quantity: nextQty }],
           };
         });
-        syncCartItemToServer(productId, variantName, nextQty);
+        syncCartItemToServer(productId, variantName, nextQty, () => set({ cartItems: prevItems }));
       },
 
       updateCartQty: (productId, variantName, quantity) => {
+        const prevItems = get().cartItems;
         const clamped = quantity <= 0 ? 0 : Math.min(99, quantity);
         set((state) => {
           if (clamped <= 0) {
@@ -85,16 +93,17 @@ export const useShopStore = create<ShopStoreState>()(
             ),
           };
         });
-        syncCartItemToServer(productId, variantName, clamped);
+        syncCartItemToServer(productId, variantName, clamped, () => set({ cartItems: prevItems }));
       },
 
       removeFromCart: (productId, variantName) => {
+        const prevItems = get().cartItems;
         set((state) => ({
           cartItems: state.cartItems.filter(
             (item) => !(item.productId === productId && item.variantName === variantName)
           ),
         }));
-        syncCartItemToServer(productId, variantName, 0);
+        syncCartItemToServer(productId, variantName, 0, () => set({ cartItems: prevItems }));
       },
 
       replaceCartFromServer: (items) => {
@@ -108,13 +117,14 @@ export const useShopStore = create<ShopStoreState>()(
       clearCart: () => set({ cartItems: [], appliedPromo: null }),
 
       toggleWishlist: (productId) => {
-        const exists = get().wishlistIds.includes(productId);
+        const prevIds = get().wishlistIds;
+        const exists = prevIds.includes(productId);
         set((state) => ({
           wishlistIds: exists
             ? state.wishlistIds.filter((id) => id !== productId)
             : [...state.wishlistIds, productId],
         }));
-        syncWishlistToServer(productId, !exists);
+        syncWishlistToServer(productId, !exists, () => set({ wishlistIds: prevIds }));
       },
 
       setAppliedPromo: (promo) => set({ appliedPromo: promo }),

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LayoutGrid } from 'lucide-react';
 import { VisualType } from '../../data/catalog';
 import { resolveMediaUrl } from '../../lib/api';
@@ -11,6 +11,7 @@ interface ProductVisualProps {
   className?: string;
   imageClassName?: string;
   eager?: boolean;
+  fit?: 'cover' | 'contain';
 }
 
 export function ProductVisual({
@@ -20,21 +21,35 @@ export function ProductVisual({
   className,
   imageClassName,
   eager = false,
+  fit = 'cover',
 }: ProductVisualProps) {
   const [imgError, setImgError] = useState(false);
   const resolvedSrc = resolveMediaUrl(imageSrc);
 
+  useEffect(() => {
+    setImgError(false);
+  }, [resolvedSrc]);
+
   if (resolvedSrc && !imgError) {
     return (
-      <div className={cn('relative h-full w-full overflow-hidden bg-[#1F2622]', className)}>
+      <div
+        className={cn(
+          'relative h-full w-full overflow-hidden',
+          fit === 'contain' ? 'bg-white' : 'bg-[#1F2622]',
+          className
+        )}
+      >
         <img
           src={resolvedSrc}
           alt={alt}
           referrerPolicy="no-referrer"
           loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+          fetchPriority={eager ? 'high' : 'auto'}
           onError={() => setImgError(true)}
           className={cn(
-            'absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300',
+            'absolute inset-0 h-full w-full object-center transition-transform duration-300',
+            fit === 'contain' ? 'object-contain p-2' : 'object-cover',
             imageClassName
           )}
         />

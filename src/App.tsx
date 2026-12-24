@@ -1,32 +1,58 @@
-﻿/**
+/**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { SiteHeader } from './components/layout/SiteHeader';
 import { SiteFooter } from './components/layout/SiteFooter';
-import { WishlistDrawer } from './components/shared/WishlistDrawer';
 import { CustomCursor } from './components/ui/CustomCursor';
-import { AccountPage } from './pages/AccountPage';
-import { CartPage } from './pages/CartPage';
-import { CategoriesPage } from './pages/CategoriesPage';
-import { CategoryDetailPage } from './pages/CategoryDetailPage';
-import { CheckoutPage } from './pages/CheckoutPage';
+import { LoadingState } from './components/ui/SurfaceAndStates';
 import { HomePage } from './pages/HomePage';
-import { HelpCenterPage } from './pages/HelpCenterPage';
-import { InfoPage } from './pages/InfoPage';
-import { ReturnsPolicyPage } from './pages/ReturnsPolicyPage';
-import { ShippingPolicyPage } from './pages/ShippingPolicyPage';
-import { TermsOfServicePage } from './pages/TermsOfServicePage';
-import { ProductDetailsPage } from './pages/ProductDetailsPage';
-import { ProductListingPage } from './pages/ProductListingPage';
-import { TrendingPage } from './pages/TrendingPage';
 import { useAuthStore } from './store/useAuthStore';
 import { getCartTotalCount, useShopStore } from './store/useStore';
+
+const WishlistDrawer = lazy(() =>
+  import('./components/shared/WishlistDrawer').then((m) => ({ default: m.WishlistDrawer })),
+);
+const AccountPage = lazy(() =>
+  import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })),
+);
+const CartPage = lazy(() => import('./pages/CartPage').then((m) => ({ default: m.CartPage })));
+const CategoriesPage = lazy(() =>
+  import('./pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage })),
+);
+const CategoryDetailPage = lazy(() =>
+  import('./pages/CategoryDetailPage').then((m) => ({ default: m.CategoryDetailPage })),
+);
+const CheckoutPage = lazy(() =>
+  import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage })),
+);
+const HelpCenterPage = lazy(() =>
+  import('./pages/HelpCenterPage').then((m) => ({ default: m.HelpCenterPage })),
+);
+const InfoPage = lazy(() => import('./pages/InfoPage').then((m) => ({ default: m.InfoPage })));
+const ReturnsPolicyPage = lazy(() =>
+  import('./pages/ReturnsPolicyPage').then((m) => ({ default: m.ReturnsPolicyPage })),
+);
+const ShippingPolicyPage = lazy(() =>
+  import('./pages/ShippingPolicyPage').then((m) => ({ default: m.ShippingPolicyPage })),
+);
+const TermsOfServicePage = lazy(() =>
+  import('./pages/TermsOfServicePage').then((m) => ({ default: m.TermsOfServicePage })),
+);
+const ProductDetailsPage = lazy(() =>
+  import('./pages/ProductDetailsPage').then((m) => ({ default: m.ProductDetailsPage })),
+);
+const ProductListingPage = lazy(() =>
+  import('./pages/ProductListingPage').then((m) => ({ default: m.ProductListingPage })),
+);
+const TrendingPage = lazy(() =>
+  import('./pages/TrendingPage').then((m) => ({ default: m.TrendingPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -72,7 +98,14 @@ function AppShell() {
       />
 
       <div className="flex-1">
-        <Routes>
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-7xl px-4 py-12">
+              <LoadingState label="Loading page..." />
+            </div>
+          }
+        >
+          <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/categories/:parentSlug" element={<CategoryDetailPage />} />
@@ -102,10 +135,15 @@ function AppShell() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </div>
 
       <SiteFooter />
-      <WishlistDrawer open={wishlistOpen} onClose={() => setWishlistOpen(false)} />
+      {wishlistOpen && (
+        <Suspense fallback={null}>
+          <WishlistDrawer open={wishlistOpen} onClose={() => setWishlistOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

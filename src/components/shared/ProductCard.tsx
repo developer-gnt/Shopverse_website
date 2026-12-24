@@ -52,12 +52,13 @@ export function ProductCard({ product, layout = 'grid', className }: ProductCard
         <Link
           to={productHref}
           onClick={(e) => e.stopPropagation()}
-          className="relative aspect-[4/3] w-full sm:w-52 shrink-0 overflow-hidden rounded-xl"
+          className="relative aspect-square w-full sm:w-44 shrink-0 overflow-hidden rounded-xl"
         >
           <ProductVisual
             imageSrc={product.imageSrc}
             visualType={product.visualType}
             alt={product.title}
+            fit="contain"
             imageClassName="group-hover:scale-[1.03]"
           />
           <div className="absolute right-2.5 top-2.5 z-10">
@@ -120,12 +121,13 @@ export function ProductCard({ product, layout = 'grid', className }: ProductCard
       <Link
         to={productHref}
         onClick={(e) => e.stopPropagation()}
-        className="relative aspect-[4/3] w-full overflow-hidden rounded-xl mb-2.5 sm:mb-3"
+        className="relative aspect-square w-full overflow-hidden rounded-xl mb-2.5 sm:mb-3"
       >
         <ProductVisual
           imageSrc={product.imageSrc}
           visualType={product.visualType}
           alt={product.title}
+          fit="contain"
           imageClassName="group-hover:scale-[1.03]"
         />
         <div className="absolute right-2 top-2 sm:right-2.5 sm:top-2.5 z-10">
@@ -148,7 +150,7 @@ export function ProductCard({ product, layout = 'grid', className }: ProductCard
           <Link
             to={productHref}
             onClick={(e) => e.stopPropagation()}
-            className="block text-[13px] sm:text-[15px] font-semibold text-sv-offwhite hover:text-sv-accent transition-colors truncate"
+            className="block text-[13px] sm:text-[15px] font-semibold text-sv-offwhite hover:text-sv-accent transition-colors line-clamp-2 min-h-[2.4rem] leading-snug"
             title={product.title}
           >
             {product.title}

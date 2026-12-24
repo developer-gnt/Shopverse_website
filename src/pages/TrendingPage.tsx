@@ -22,6 +22,7 @@ export function TrendingPage() {
   );
 
   const { data } = useProductsQuery({
+    trending: true,
     category: activeCategory === 'all' ? undefined : activeCategory,
     sort: sortBy,
     limit: 24,

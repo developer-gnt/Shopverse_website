@@ -11,8 +11,10 @@ import {
   X,
 } from 'lucide-react';
 import { CATEGORIES } from '../../data/catalog';
-import { useCategoriesQuery } from '../../hooks/useCatalog';
+import { useCategoriesQuery, useProductsQuery } from '../../hooks/useCatalog';
+import { formatPaiseToINR } from '../../lib/money';
 import { cn } from '../../lib/cn';
+import { ProductVisual } from '../shared/ProductVisual';
 import { BrandLogo } from '../ui/BrandLogo';
 import { Container } from './Container';
 
@@ -55,9 +57,29 @@ export function SiteHeader({
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const qParam = new URLSearchParams(location.search).get('q') || '';
+    setSearchValue(qParam);
+  }, [location.search]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchValue.trim());
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [searchValue]);
+
+  const { data: liveSearchData, isFetching: liveSearching } = useProductsQuery(
+    { q: debouncedSearch, limit: 6 },
+    { enabled: searchOpen && debouncedSearch.length >= 2 },
+  );
+  const liveResults = liveSearchData?.products ?? [];
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -75,9 +97,22 @@ export function SiteHeader({
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setCategoriesOpen(false);
       }
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+        setSearchOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setCategoriesOpen(false);
+        setSearchOpen(false);
+      }
     }
     document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const hasCategoryQuery =
@@ -96,7 +131,13 @@ export function SiteHeader({
   const handleSearchFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = searchValue.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      if (location.pathname === '/shop' && new URLSearchParams(location.search).has('q')) {
+        navigate('/shop');
+        setSearchOpen(false);
+      }
+      return;
+    }
     if (onSearchSubmit) {
       onSearchSubmit(trimmed);
     } else {
@@ -108,7 +149,10 @@ export function SiteHeader({
   const formattedCartCount = formatCartBadgeCount(cartCount);
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-sv-bg/95 backdrop-blur-md border-b border-sv-border-subtle">
+    <header
+      ref={searchContainerRef}
+      className="sticky top-0 z-40 w-full bg-sv-bg/95 backdrop-blur-md border-b border-sv-border-subtle"
+    >
       <Container>
         <div className="flex h-15 sm:h-16 items-center justify-between gap-2 sm:gap-4">
           {/* Left: Brand Logo */}
@@ -195,14 +239,14 @@ export function SiteHeader({
               {categoriesOpen && (
                 <div
                   role="menu"
-                  className="absolute left-0 top-full mt-3 w-64 max-h-[70vh] overflow-y-auto rounded-2xl bg-sv-surface border border-sv-border-strong p-2 shadow-xl"
+                  className="absolute left-0 top-full z-50 mt-3 w-64 max-h-[70vh] overflow-y-auto rounded-2xl bg-sv-surface border border-sv-border-strong p-2 shadow-xl"
                 >
                   <Link
                     to="/categories"
                     role="menuitem"
                     className="block rounded-xl px-3 py-2 text-xs font-semibold text-sv-accent hover:bg-sv-card transition-colors"
                   >
-                    All Categories (13)
+                    All Categories ({categoryLinks.length})
                   </Link>
                   <div className="my-1 h-px bg-sv-border-subtle" />
                   {categoryLinks.map((cat) => (
@@ -309,7 +353,7 @@ export function SiteHeader({
                   type="search"
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
-                  placeholder="Search headphones, watches, decor, skincare..."
+                  placeholder="Search mops, lamps, bottles, electronics, beauty..."
                   className="h-10 w-full rounded-xl bg-sv-surface border border-sv-border-strong pl-10 pr-4 text-sm text-sv-offwhite placeholder:text-sv-muted/60 focus:outline-none focus:ring-2 focus:ring-sv-accent"
                 />
               </div>
@@ -328,6 +372,56 @@ export function SiteHeader({
                 <X className="h-4 w-4" />
               </button>
             </form>
+
+            {debouncedSearch.length >= 2 && (
+              <div className="mt-2.5 rounded-2xl bg-sv-surface border border-sv-border-strong shadow-2xl overflow-hidden">
+                {liveSearching && liveResults.length === 0 ? (
+                  <p className="px-4 py-3 text-xs text-sv-muted">Searching products...</p>
+                ) : liveResults.length === 0 ? (
+                  <p className="px-4 py-3 text-xs text-sv-muted">
+                    No products found for &ldquo;{debouncedSearch}&rdquo;.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-sv-border-subtle">
+                    {liveResults.map((prod) => (
+                      <Link
+                        key={prod.id}
+                        to={`/product/${prod.slug}`}
+                        onClick={() => setSearchOpen(false)}
+                        className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-sv-card transition-colors"
+                      >
+                        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-sv-border-subtle">
+                          <ProductVisual
+                            imageSrc={prod.imageSrc}
+                            visualType={prod.visualType}
+                            alt={prod.title}
+                            fit="contain"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-sv-offwhite truncate">
+                            {prod.title}
+                          </p>
+                          <p className="text-[11px] text-sv-muted truncate">
+                            {prod.subcategory || prod.categoryName}
+                          </p>
+                        </div>
+                        <span className="text-xs font-semibold text-sv-accent tabular-nums shrink-0">
+                          {formatPaiseToINR(prod.pricePaise)}
+                        </span>
+                      </Link>
+                    ))}
+                    <Link
+                      to={`/shop?q=${encodeURIComponent(debouncedSearch)}`}
+                      onClick={() => setSearchOpen(false)}
+                      className="block px-4 py-2.5 text-center text-xs font-semibold text-sv-accent hover:bg-sv-card transition-colors"
+                    >
+                      View all {liveSearchData?.total ?? liveResults.length} results for &ldquo;{debouncedSearch}&rdquo;
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 

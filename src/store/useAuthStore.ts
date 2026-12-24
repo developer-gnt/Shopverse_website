@@ -27,9 +27,15 @@ async function mergeGuestCartAfterAuth() {
       .post('cart/merge', { json: { items: guestItems } })
       .json<{ items: Array<{ productId: string; variantName: string; quantity: number }> }>();
     useShopStore.getState().replaceCartFromServer(res.items);
+    const guestWishlist = useShopStore.getState().wishlistIds;
     const wlRes = await api.get('wishlist').json<{ productIds: string[] }>();
-    if (wlRes.productIds.length > 0) {
-      useShopStore.getState().replaceWishlistFromServer(wlRes.productIds);
+    const mergedWishlist = Array.from(new Set([...wlRes.productIds, ...guestWishlist]));
+    if (mergedWishlist.length > 0) {
+      useShopStore.getState().replaceWishlistFromServer(mergedWishlist);
+      const missingOnServer = guestWishlist.filter((id) => !wlRes.productIds.includes(id));
+      for (const id of missingOnServer) {
+        api.post('wishlist', { json: { productId: id } }).catch(() => {});
+      }
     }
   } catch {
     // Non-fatal if cart merge fails
@@ -67,6 +73,9 @@ export const useAuthStore = create<AuthStoreState>((set) => ({
       .post('auth/login', { json: { email, password } })
       .json<{ user: AuthUser; token: string }>();
     setInMemoryAuthToken(res.token);
+    if (res.user.role === 'admin') {
+      return res.user;
+    }
     set({ user: res.user, initialized: true });
     await mergeGuestCartAfterAuth();
     return res.user;
@@ -97,6 +106,9 @@ export const useAuthStore = create<AuthStoreState>((set) => ({
     } finally {
       setInMemoryAuthToken(null);
       setAuthenticatedSession(false);
+      useShopStore.getState().clearCart();
+      useShopStore.getState().setAppliedPromo(null);
+      useShopStore.getState().replaceWishlistFromServer([]);
       set({ user: null });
     }
   },

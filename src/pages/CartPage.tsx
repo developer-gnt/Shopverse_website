@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
@@ -6,7 +6,7 @@ import { Container } from '../components/layout/Container';
 import { CartItemRow } from '../components/shared/CartItemRow';
 import { OrderSummary, SummaryLineItem } from '../components/shared/OrderSummary';
 import { PromoCodeForm } from '../components/shared/PromoCodeForm';
-import { EmptyState } from '../components/ui/SurfaceAndStates';
+import { EmptyState, LoadingState } from '../components/ui/SurfaceAndStates';
 import { useProductsQuery } from '../hooks/useCatalog';
 import { getCartTotalCount, useShopStore } from '../store/useStore';
 
@@ -14,10 +14,14 @@ export function CartPage() {
   const navigate = useNavigate();
   const cartItems = useShopStore((s) => s.cartItems);
   const appliedPromo = useShopStore((s) => s.appliedPromo);
+  const setAppliedPromo = useShopStore((s) => s.setAppliedPromo);
   const updateCartQty = useShopStore((s) => s.updateCartQty);
   const removeFromCart = useShopStore((s) => s.removeFromCart);
 
-  const { data } = useProductsQuery({ limit: 500 });
+  const { data, isLoading } = useProductsQuery(
+    { limit: 500 },
+    { enabled: cartItems.length > 0 },
+  );
   const catalogProducts = data?.products || [];
 
   const resolvedItems = useMemo<SummaryLineItem[]>(() => {
@@ -40,6 +44,12 @@ export function CartPage() {
   );
   const totalCount = getCartTotalCount(cartItems);
 
+  useEffect(() => {
+    if (appliedPromo && !isLoading && subtotalPaise < appliedPromo.minOrderPaise) {
+      setAppliedPromo(null);
+    }
+  }, [appliedPromo, isLoading, subtotalPaise, setAppliedPromo]);
+
   return (
     <main className="py-6 sm:py-10">
       <Container className="space-y-6">
@@ -56,7 +66,9 @@ export function CartPage() {
           </Link>
         </div>
 
-        {resolvedItems.length === 0 ? (
+        {cartItems.length > 0 && isLoading ? (
+          <LoadingState label="Loading your cart..." />
+        ) : resolvedItems.length === 0 ? (
           <EmptyState
             title="Your cart is empty"
             description="Explore our curated collections across electronics, fashion, home, beauty, and more to add items to your cart."

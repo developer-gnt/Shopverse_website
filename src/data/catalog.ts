@@ -227,17 +227,6 @@ export const CATEGORIES: Category[] = [
     showInHomeRow: true,
     parentId: null,
   },
-  {
-    id: 'cat-sewing-craft',
-    slug: 'sewing-craft-equipment',
-    name: 'Sewing & Craft Equipment',
-    descriptor: 'Sewing Machines, Embroidery & Craft Tools',
-    productCount: 0,
-    imageSrc: '/images/categories/sewing-craft-equipment.jpg',
-    visualType: 'image',
-    showInHomeRow: true,
-    parentId: null,
-  },
 ];
 
 export const PRODUCTS: Product[] = [

@@ -20,7 +20,7 @@ import { CheckoutProgress } from '../components/shared/CheckoutProgress';
 import { OrderSummary, SummaryLineItem } from '../components/shared/OrderSummary';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { FormInput, FormSelect } from '../components/ui/Controls';
-import { EmptyState, SurfaceCard } from '../components/ui/SurfaceAndStates';
+import { EmptyState, LoadingState, SurfaceCard } from '../components/ui/SurfaceAndStates';
 import { useProductsQuery } from '../hooks/useCatalog';
 import { api, extractApiError } from '../lib/api';
 import { cn } from '../lib/cn';
@@ -162,7 +162,10 @@ export function CheckoutPage() {
   const clearCart = useShopStore((s) => s.clearCart);
   const authUser = useAuthStore((s) => s.user);
 
-  const { data: catalogData } = useProductsQuery({ limit: 500 });
+  const { data: catalogData, isLoading: catalogLoading } = useProductsQuery(
+    { limit: 500 },
+    { enabled: cartItems.length > 0 },
+  );
   const catalogProducts = catalogData?.products || [];
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -171,6 +174,7 @@ export function CheckoutPage() {
   const [submittingPayment, setSubmittingPayment] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<CreatedOrderResponse['order'] | null>(null);
   const [razorpayMode, setRazorpayMode] = useState<'live' | 'preview'>('preview');
+  const [guestEmail, setGuestEmail] = useState('');
 
   useEffect(() => {
     api
@@ -202,11 +206,12 @@ export function CheckoutPage() {
     register,
     handleSubmit,
     setValue,
+    getValues,
     watch,
     formState: { errors },
   } = useForm<ShippingAddressValues>({
     resolver: zodResolver(ShippingAddressSchema),
-    mode: 'onChange',
+    mode: 'onBlur',
     defaultValues: {
       fullName: '',
       phone: '',
@@ -230,9 +235,19 @@ export function CheckoutPage() {
       .then((data: Array<{ Status?: string; PostOffice?: Array<{ State?: string; District?: string }> }> | null) => {
         const po = data?.[0]?.Status === 'Success' ? data[0].PostOffice?.[0] : undefined;
         if (po?.State) {
-          setValue('state', po.State, { shouldValidate: true });
+          const rawState = po.State.trim().toLowerCase();
+          const matchedState =
+            INDIAN_STATES.find((s) => s.toLowerCase() === rawState) ||
+            INDIAN_STATES.find(
+              (s) =>
+                rawState.includes(s.toLowerCase()) ||
+                s.toLowerCase().replace(/ and /g, ' & ') === rawState,
+            );
+          if (matchedState) {
+            setValue('state', matchedState, { shouldValidate: true });
+          }
         }
-        if (po?.District && !watch('city')?.trim()) {
+        if (po?.District && !getValues('city')?.trim()) {
           setValue('city', po.District, { shouldValidate: true });
         }
       })
@@ -240,7 +255,7 @@ export function CheckoutPage() {
         // Ignore offline/network errors; user can select manually
       });
     return () => controller.abort();
-  }, [watchedPincode, setValue, watch]);
+  }, [watchedPincode, setValue, getValues]);
 
   // Load saved address if user is signed in
   useEffect(() => {
@@ -276,6 +291,7 @@ export function CheckoutPage() {
         .post('checkout/create-order', {
           json: {
             shippingAddress: savedAddress,
+            customerEmail: !authUser && guestEmail.trim() ? guestEmail.trim().toLowerCase() : undefined,
             items: resolvedItems.map((entry) => ({
               productId: entry.product.id,
               variantName: entry.variantName,
@@ -382,6 +398,16 @@ export function CheckoutPage() {
       setSubmittingPayment(false);
     }
   };
+
+  if (cartItems.length > 0 && catalogLoading && step !== 3) {
+    return (
+      <main className="py-10">
+        <Container>
+          <LoadingState label="Preparing checkout..." />
+        </Container>
+      </main>
+    );
+  }
 
   if (resolvedItems.length === 0 && step !== 3) {
     return (
@@ -493,7 +519,7 @@ export function CheckoutPage() {
                 </div>
                 <div className="text-xs">
                   <p className="font-semibold text-sv-offwhite">Pan-India Delivery</p>
-                  <p className="text-sv-muted">Estimated 3â€“5 business days</p>
+                  <p className="text-sv-muted">Estimated 3–5 business days</p>
                 </div>
               </div>
             </div>
@@ -508,7 +534,7 @@ export function CheckoutPage() {
                 <p className="font-semibold text-sv-offwhite">{savedAddress.fullName}</p>
                 <p>{savedAddress.address}</p>
                 <p>
-                  {savedAddress.city}, {savedAddress.state} â€” {savedAddress.pincode}
+                  {savedAddress.city}, {savedAddress.state} — {savedAddress.pincode}
                 </p>
                 <p>Phone: {savedAddress.phone}</p>
               </div>
@@ -570,6 +596,17 @@ export function CheckoutPage() {
                         })}
                       />
                     </div>
+
+                    {!authUser && (
+                      <FormInput
+                        label="Email Address (for order tracking)"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={guestEmail}
+                        onChange={(e) => setGuestEmail(e.target.value)}
+                      />
+                    )}
 
                     <FormInput
                       label="Address"

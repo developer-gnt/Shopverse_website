@@ -4,6 +4,7 @@ import { ArrowRight, Mail, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandLogo } from '../ui/BrandLogo';
 import { PrimaryButton } from '../ui/Buttons';
+import { api, extractApiError } from '../../lib/api';
 import { Container } from './Container';
 
 const SHOP_LINKS = [
@@ -33,16 +34,27 @@ const PAYMENT_METHODS = ['UPI', 'Cards', 'Net Banking'];
 
 export function SiteFooter() {
   const [email, setEmail] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim();
     if (!trimmed || !trimmed.includes('@')) {
       toast.error('Please enter a valid email address');
       return;
     }
-    toast.success('Subscribed to ShopVerse updates and curated offers');
-    setEmail('');
+    setSubscribing(true);
+    try {
+      const res = await api
+        .post('support/newsletter', { json: { email: trimmed } })
+        .json<{ message?: string }>();
+      toast.success(res.message || 'Subscribed to updates and curated offers');
+      setEmail('');
+    } catch (err) {
+      toast.error(await extractApiError(err, 'Unable to subscribe right now'));
+    } finally {
+      setSubscribing(false);
+    }
   };
 
   return (
@@ -87,10 +99,11 @@ export function SiteFooter() {
                   type="submit"
                   size="sm"
                   shape="rounded"
+                  disabled={subscribing}
                   className="h-10 px-3.5 sm:px-4"
                   rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
                 >
-                  Join
+                  {subscribing ? 'Saving...' : 'Join'}
                 </PrimaryButton>
               </form>
             </div>
@@ -182,7 +195,7 @@ export function SiteFooter() {
 
         {/* Bottom Copyright & Payment Bar */}
         <div className="mt-10 flex flex-col gap-4 border-t border-sv-border-subtle pt-6 text-xs text-sv-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>Â© {new Date().getFullYear()} ShopVerse. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} ShopVerse. All rights reserved.</p>
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-sv-muted mr-1">

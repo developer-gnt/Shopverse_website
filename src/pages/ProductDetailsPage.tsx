@@ -52,6 +52,7 @@ export function ProductDetailsPage() {
 
   const { data: product, isLoading } = useProductDetailQuery(slug);
   const { data: parentCategories = [] } = useCategoriesQuery(true);
+  const { data: allCategories = [] } = useCategoriesQuery(false);
   const authUser = useAuthStore((s) => s.user);
 
   const [selectedThumb, setSelectedThumb] = useState(0);
@@ -67,10 +68,25 @@ export function ProductDetailsPage() {
   const toggleWishlist = useShopStore((s) => s.toggleWishlist);
   const wishlistIds = useShopStore((s) => s.wishlistIds);
 
-  const { data: relatedSameCat } = useProductsQuery({
-    category: product?.categorySlug,
-    limit: 5,
-  });
+  const productCategory = allCategories.find((c) => c.slug === product?.categorySlug);
+  const parentCategorySlug = productCategory?.parentId
+    ? allCategories.find((c) => c.id === productCategory.parentId)?.slug
+    : undefined;
+
+  const { data: relatedSameCat } = useProductsQuery(
+    {
+      category: product?.categorySlug,
+      limit: 5,
+    },
+    { enabled: Boolean(product?.categorySlug) },
+  );
+  const { data: relatedParentCat } = useProductsQuery(
+    {
+      category: parentCategorySlug,
+      limit: 8,
+    },
+    { enabled: Boolean(parentCategorySlug) },
+  );
   const { data: relatedFallback } = useProductsQuery({ limit: 5 });
 
   React.useEffect(() => {
@@ -165,11 +181,15 @@ export function ProductDetailsPage() {
 
   const relatedProducts = (() => {
     const sameCat = (relatedSameCat?.products ?? []).filter((p) => p.id !== product.id);
-    if (sameCat.length >= 2) return sameCat.slice(0, 4);
-    const others = (relatedFallback?.products ?? []).filter(
+    const sameParent = (relatedParentCat?.products ?? []).filter(
       (p) => p.id !== product.id && !sameCat.some((s) => s.id === p.id),
     );
-    return [...sameCat, ...others].slice(0, 4);
+    const combined = [...sameCat, ...sameParent];
+    if (combined.length >= 4) return combined.slice(0, 4);
+    const others = (relatedFallback?.products ?? []).filter(
+      (p) => p.id !== product.id && !combined.some((c) => c.id === p.id),
+    );
+    return [...combined, ...others].slice(0, 4);
   })();
 
   const handleSelectVariant = (variantName: string) => {
@@ -183,7 +203,7 @@ export function ProductDetailsPage() {
   const handleAddToCart = () => {
     if (!effectiveInStock) return;
     addToCart(product.id, selectedVariant, quantity);
-    toast.success(`Added ${quantity} Ã— ${product.title} (${selectedVariant}) to cart`);
+    toast.success(`Added ${quantity} × ${product.title} (${selectedVariant}) to cart`);
   };
 
   const handleBuyNow = () => {
@@ -298,33 +318,21 @@ export function ProductDetailsPage() {
                       imageSrc={thumb.src}
                       visualType={product.visualType}
                       alt={thumb.label}
-                      imageClassName={
-                        galleryImages.length <= 1 && idx === 1
-                          ? 'scale-110 object-left'
-                          : galleryImages.length <= 1 && idx === 2
-                            ? 'scale-110 object-right'
-                            : ''
-                      }
+                      fit="contain"
                     />
                   </button>
                 );
               })}
             </div>
 
-            <div className="group relative flex-1 aspect-[4/3] sm:aspect-square w-full overflow-hidden rounded-2xl bg-sv-surface border border-sv-border-subtle">
+            <div className="group relative flex-1 min-w-0 aspect-square w-full overflow-hidden rounded-2xl bg-white border border-sv-border-subtle">
               <ProductVisual
                 imageSrc={activeImageSrc}
                 visualType={product.visualType}
                 alt={`${product.title} - ${selectedVariant}`}
                 eager
-                imageClassName={cn(
-                  'transition-transform duration-300 group-hover:scale-[1.04]',
-                  galleryImages.length <= 1 && selectedThumb === 1
-                    ? 'scale-105 object-left'
-                    : galleryImages.length <= 1 && selectedThumb === 2
-                      ? 'scale-105 object-right'
-                      : '',
-                )}
+                fit="contain"
+                imageClassName="transition-transform duration-300 group-hover:scale-[1.03]"
               />
               {activeColorObj && (
                 <div className="absolute left-3 top-3 inline-flex items-center gap-2 rounded-full bg-sv-bg/85 border border-sv-border-strong px-3 py-1 text-xs font-medium text-sv-offwhite backdrop-blur-sm">
@@ -347,7 +355,7 @@ export function ProductDetailsPage() {
               )}
               {galleryImages.length <= 1 && selectedThumb === 3 && (
                 <div className="absolute bottom-4 left-4 rounded-full bg-sv-bg/85 border border-sv-border-strong px-3 py-1 text-xs font-medium text-sv-offwhite">
-                  360Â° Studio Preview
+                  360° Studio Preview
                 </div>
               )}
             </div>

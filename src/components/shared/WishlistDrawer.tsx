@@ -1,4 +1,5 @@
 import React from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -18,7 +19,19 @@ export function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
   const wishlistIds = useShopStore((s) => s.wishlistIds);
   const toggleWishlist = useShopStore((s) => s.toggleWishlist);
   const addToCart = useShopStore((s) => s.addToCart);
-  const { data: catalogData } = useProductsQuery({ limit: 500 });
+  const { data: catalogData } = useProductsQuery(
+    { limit: 500 },
+    { enabled: open && wishlistIds.length > 0 },
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -71,12 +84,13 @@ export function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
                   <Link
                     to={`/product/${product.slug}`}
                     onClick={onClose}
-                    className="h-16 w-20 shrink-0 overflow-hidden rounded-xl border border-sv-border-subtle"
+                    className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-sv-border-subtle"
                   >
                     <ProductVisual
                       imageSrc={product.imageSrc}
                       visualType={product.visualType}
                       alt={product.title}
+                      fit="contain"
                     />
                   </Link>
 

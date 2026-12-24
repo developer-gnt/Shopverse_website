@@ -8,7 +8,7 @@ import { StatusBadge } from '../components/ui/BadgesAndPricing';
 import { AdminPrimaryButton, PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { Breadcrumbs, FormInput, FormSelect, Tabs } from '../components/ui/Controls';
 import { EmptyState, LoadingState, SurfaceCard } from '../components/ui/SurfaceAndStates';
-import { api, extractApiError } from '../lib/api';
+import { api, extractApiError, getInMemoryAuthToken } from '../lib/api';
 import { formatPaiseToINR } from '../lib/money';
 import { useAuthStore } from '../store/useAuthStore';
 
@@ -52,6 +52,21 @@ const INDIAN_STATES = [
 
 const ADMIN_DASHBOARD_URL = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5000';
 
+async function redirectToAdminDashboard() {
+  let token = getInMemoryAuthToken();
+  if (!token) {
+    try {
+      const res = await api.post('auth/sso-token').json<{ token: string }>();
+      token = res.token;
+    } catch {
+      // fallback to plain redirect
+    }
+  }
+  window.location.href = token
+    ? `${ADMIN_DASHBOARD_URL}#token=${encodeURIComponent(token)}`
+    : ADMIN_DASHBOARD_URL;
+}
+
 export function AccountPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -86,8 +101,10 @@ export function AccountPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [redirectingToAdmin, setRedirectingToAdmin] = useState(false);
 
   const [lookupNumber, setLookupNumber] = useState('');
+  const [lookupEmail, setLookupEmail] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupResult, setLookupResult] = useState<OrderRecord | null>(null);
 
@@ -213,11 +230,13 @@ export function AccountPage() {
     try {
       if (mode === 'login') {
         const loggedIn = await login(email, password);
-        toast.success(`Welcome back, ${loggedIn.name}`);
         if (loggedIn.role === 'admin') {
-          window.location.href = ADMIN_DASHBOARD_URL;
+          setRedirectingToAdmin(true);
+          toast.success(`Welcome back, ${loggedIn.name}`);
+          await redirectToAdminDashboard();
           return;
         }
+        toast.success(`Welcome back, ${loggedIn.name}`);
       } else {
         const created = await signup(name, email, password);
         toast.success(`Account created for ${created.name}`);
@@ -233,10 +252,14 @@ export function AccountPage() {
   const handleOrderLookup = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = lookupNumber.trim().toUpperCase();
+    const cleanEmail = lookupEmail.trim().toLowerCase();
     if (!cleaned) return;
     setLookupLoading(true);
     try {
-      const res = await api.get(`orders/${encodeURIComponent(cleaned)}`).json<{ order: OrderRecord }>();
+      const url = cleanEmail
+        ? `orders/${encodeURIComponent(cleaned)}?email=${encodeURIComponent(cleanEmail)}`
+        : `orders/${encodeURIComponent(cleaned)}`;
+      const res = await api.get(url).json<{ order: OrderRecord }>();
       setLookupResult(res.order);
     } catch (err) {
       setLookupResult(null);
@@ -245,6 +268,16 @@ export function AccountPage() {
       setLookupLoading(false);
     }
   };
+
+  if (redirectingToAdmin) {
+    return (
+      <main className="py-16">
+        <Container size="narrow">
+          <LoadingState label="Signing in to Admin Dashboard..." />
+        </Container>
+      </main>
+    );
+  }
 
   if (!user) {
     return (
@@ -339,22 +372,31 @@ export function AccountPage() {
               <div>
                 <h2 className="text-sm font-bold text-sv-offwhite">Track Guest Order</h2>
                 <p className="text-xs text-sv-muted">
-                  Try sample order numbers <span className="text-sv-accent font-medium">SV-104201</span> or{' '}
-                  <span className="text-sv-accent font-medium">SV-104202</span>.
+                  Enter your order number and checkout email to view order status.
                 </p>
               </div>
-              <form onSubmit={handleOrderLookup} className="flex gap-2">
+              <form onSubmit={handleOrderLookup} className="space-y-2">
                 <input
                   type="text"
                   value={lookupNumber}
                   onChange={(e) => setLookupNumber(e.target.value)}
-                  placeholder="SV-104202"
+                  placeholder="Order number (e.g. SV-104202)"
                   aria-label="Order number"
-                  className="h-10 flex-1 rounded-xl bg-sv-bg/80 border border-sv-border-strong px-3 text-sm text-sv-offwhite placeholder:text-sv-muted/50 focus:outline-none focus:ring-2 focus:ring-sv-accent"
+                  className="h-10 w-full rounded-xl bg-sv-bg/80 border border-sv-border-strong px-3 text-sm text-sv-offwhite placeholder:text-sv-muted/50 focus:outline-none focus:ring-2 focus:ring-sv-accent"
                 />
-                <SecondaryButton type="submit" size="sm" disabled={lookupLoading}>
-                  {lookupLoading ? 'Finding...' : 'Track'}
-                </SecondaryButton>
+                <div className="flex gap-2">
+                  <input
+                    type="email"
+                    value={lookupEmail}
+                    onChange={(e) => setLookupEmail(e.target.value)}
+                    placeholder="Checkout email address"
+                    aria-label="Checkout email address"
+                    className="h-10 flex-1 rounded-xl bg-sv-bg/80 border border-sv-border-strong px-3 text-sm text-sv-offwhite placeholder:text-sv-muted/50 focus:outline-none focus:ring-2 focus:ring-sv-accent"
+                  />
+                  <SecondaryButton type="submit" size="sm" disabled={lookupLoading}>
+                    {lookupLoading ? 'Finding...' : 'Track'}
+                  </SecondaryButton>
+                </div>
               </form>
               {lookupResult && (
                 <div className="rounded-xl bg-sv-bg/70 border border-sv-border-subtle p-3.5 text-xs space-y-1.5">
@@ -455,7 +497,7 @@ export function AccountPage() {
                 shape="pill"
                 leftIcon={<ShieldCheck className="h-4 w-4" />}
                 onClick={() => {
-                  window.location.href = ADMIN_DASHBOARD_URL;
+                  void redirectToAdminDashboard();
                 }}
               >
                 Admin Console
