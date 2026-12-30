@@ -128,6 +128,15 @@ export function AccountPage() {
   });
 
   useEffect(() => {
+    if (!user) {
+      setName('');
+      setEmail('');
+      setPassword('');
+      setMode('login');
+    }
+  }, [user]);
+
+  useEffect(() => {
     if (meDetail?.user) {
       setProfileName(meDetail.user.name || '');
       setProfileEmail(meDetail.user.email || '');
@@ -241,6 +250,8 @@ export function AccountPage() {
         const created = await signup(name, email, password);
         toast.success(`Account created for ${created.name}`);
       }
+      setName('');
+      setEmail('');
       setPassword('');
     } catch (err) {
       toast.error(await extractApiError(err, 'Authentication failed'));
@@ -304,7 +315,10 @@ export function AccountPage() {
               <div className="grid grid-cols-2 gap-2 rounded-xl bg-sv-bg/70 p-1 border border-sv-border-subtle">
                 <button
                   type="button"
-                  onClick={() => setMode('login')}
+                  onClick={() => {
+                    setMode('login');
+                    setPassword('');
+                  }}
                   className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
                     mode === 'login'
                       ? 'bg-sv-accent text-sv-bg'
@@ -315,7 +329,10 @@ export function AccountPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMode('signup')}
+                  onClick={() => {
+                    setMode('signup');
+                    setPassword('');
+                  }}
                   className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
                     mode === 'signup'
                       ? 'bg-sv-accent text-sv-bg'
@@ -326,10 +343,12 @@ export function AccountPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleAuthSubmit} className="space-y-4">
+              <form onSubmit={handleAuthSubmit} autoComplete="off" className="space-y-4">
                 {mode === 'signup' && (
                   <FormInput
                     label="Full Name"
+                    name="account-signup-name"
+                    autoComplete="off"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -338,7 +357,9 @@ export function AccountPage() {
                 )}
                 <FormInput
                   label="Email Address"
+                  name="account-auth-email"
                   type="email"
+                  autoComplete="off"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -346,7 +367,9 @@ export function AccountPage() {
                 />
                 <FormInput
                   label="Password"
+                  name="account-auth-password"
                   type="password"
+                  autoComplete="new-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -508,6 +531,9 @@ export function AccountPage() {
               leftIcon={<LogOut className="h-4 w-4" />}
               onClick={async () => {
                 await logout();
+                queryClient.removeQueries({ queryKey: ['my-orders'] });
+                queryClient.removeQueries({ queryKey: ['my-addresses'] });
+                queryClient.removeQueries({ queryKey: ['auth-me-detail'] });
                 toast('Signed out');
               }}
             >
