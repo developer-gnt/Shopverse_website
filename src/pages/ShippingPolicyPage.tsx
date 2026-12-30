@@ -81,7 +81,7 @@ export function ShippingPolicyPage() {
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold text-sv-offwhite">Shipping Policy</h1>
               <p className="text-sm sm:text-base leading-relaxed text-sv-muted">
-                {info?.storeName || 'ShopVerse'} coordinates pan-India fulfillment through verified
+                {info?.storeName || 'Drop-O-Shop'} coordinates pan-India fulfillment through verified
                 suppliers and integrated courier partners. Shipping rates, free-delivery thresholds,
                 and estimated transit windows are calculated transparently at checkout.
               </p>
@@ -237,10 +237,10 @@ export function ShippingPolicyPage() {
                 <p className="text-xs leading-relaxed text-sv-muted">
                   If your package arrives damaged or is delayed beyond the estimated window, contact us within 48 hours of delivery (or expected arrival) at{' '}
                   <a
-                    href={`mailto:${info?.supportEmail || 'support@shopverse.store'}`}
+                    href={`mailto:${info?.supportEmail || 'support@droposhop.store'}`}
                     className="text-sv-accent underline"
                   >
-                    {info?.supportEmail || 'support@shopverse.store'}
+                    {info?.supportEmail || 'support@droposhop.store'}
                   </a>{' '}
                   with your order number and photos for priority resolution.
                 </p>

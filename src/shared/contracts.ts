@@ -149,7 +149,7 @@ export interface OrderTotalsBreakdown {
  * or ₹79 (7900 paise) below threshold, unless promo offers free shipping.
  */
 export const FREE_SHIPPING_THRESHOLD_PAISE = 99900;
-export const STANDARD_SHIPPING_PAISE = 7900;
+export const STANDARD_SHIPPING_PAISE = 0; // Temporarily 0 for product testing (was 7900)
 
 export function calculateAuthoritativeOrderTotals(
   lineItems: Array<{ unitPricePaise: number; quantity: number }>,

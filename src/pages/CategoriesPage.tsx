@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { Layers, Search, Sparkles } from 'lucide-react';
-import { getParentCategoryImage } from '../data/categoryImages';
 import { Container } from '../components/layout/Container';
 import { CategoryCard } from '../components/shared/CategoryCard';
 import { SeoHead } from '../components/shared/SeoHead';
@@ -41,8 +40,8 @@ export function CategoriesPage() {
   return (
     <main className="py-6 sm:py-10 pb-16">
       <SeoHead
-        title="Shop by Category | ShopVerse"
-        description="Explore all 13 ShopVerse product categories including Electronics & Gadgets, Computers & Office Equipment, Home & Kitchen, Beauty, Sports, and more."
+        title="Shop by Category | Drop-O-Shop"
+        description="Explore all Drop-O-Shop product categories including Electronics & Gadgets, Computers & Office Equipment, Home & Kitchen, Beauty, Sports, and more."
         canonicalPath="/categories"
       />
       <Container className="space-y-6 sm:space-y-8">
@@ -70,7 +69,7 @@ export function CategoriesPage() {
               </h1>
               <p className="text-sm sm:text-base text-sv-muted">
                 Explore {parentCategories.filter((c) => !c.parentId).length || 13} departments
-                {totalSubcategories > 0 ? ` and ${totalSubcategories} specialized subcategories` : ''} across ShopVerse.
+                {totalSubcategories > 0 ? ` and ${totalSubcategories} specialized subcategories` : ''} across Drop-O-Shop.
               </p>
             </div>
 
@@ -98,7 +97,7 @@ export function CategoriesPage() {
         ) : isError && parentCategories.length === 0 ? (
           <EmptyState
             title="Unable to load categories"
-            description="Could not reach the ShopVerse catalog service. Please try again."
+            description="Could not reach the Drop-O-Shop catalog service. Please try again."
             actionLabel="Retry"
             onAction={() => {
               void refetch();
@@ -124,7 +123,7 @@ export function CategoriesPage() {
                     : category.descriptor
                 }
                 to={`/categories/${category.slug}`}
-                imageSrc={getParentCategoryImage(category.slug, category.imageSrc)}
+                imageSrc={category.imageSrc}
                 visualType={category.visualType}
               />
             ))}

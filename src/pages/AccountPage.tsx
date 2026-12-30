@@ -292,7 +292,7 @@ export function AccountPage() {
                   <User className="h-5 w-5" />
                 </div>
                 <h1 className="text-2xl font-bold text-sv-offwhite">
-                  {mode === 'login' ? 'Sign In to ShopVerse' : 'Create Customer Account'}
+                  {mode === 'login' ? 'Sign In to Drop-O-Shop' : 'Create Customer Account'}
                 </h1>
                 <p className="text-xs sm:text-sm text-sv-muted">
                   {mode === 'login'
@@ -342,7 +342,7 @@ export function AccountPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="demo@shopverse.store"
+                  placeholder="you@example.com"
                 />
                 <FormInput
                   label="Password"
@@ -577,7 +577,7 @@ export function AccountPage() {
                 </div>
                 <h2 className="mt-4 text-lg font-bold text-sv-offwhite">No orders yet</h2>
                 <p className="mx-auto mt-1.5 max-w-md text-xs sm:text-sm text-sv-muted">
-                  Orders you place with ShopVerse will appear here with live payment confirmation,
+                  Orders you place with Drop-O-Shop will appear here with live payment confirmation,
                   invoice totals, and courier tracking details.
                 </p>
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

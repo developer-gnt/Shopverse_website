@@ -345,7 +345,7 @@ export function CheckoutPage() {
         key: created.razorpay.keyId,
         amount: created.razorpay.amount,
         currency: created.razorpay.currency,
-        name: 'ShopVerse',
+        name: 'Drop-O-Shop',
         description: `Order ${created.order.orderNumber}`,
         order_id: created.razorpay.id,
         prefill: {

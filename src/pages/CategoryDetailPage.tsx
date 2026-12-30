@@ -10,10 +10,6 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
-import {
-  getParentCategoryImage,
-  getSubcategoryImage,
-} from '../data/categoryImages';
 import { Container } from '../components/layout/Container';
 import {
   FilterOption,
@@ -161,14 +157,14 @@ export function CategoryDetailPage() {
 
   const pageTitle = activeCategory
     ? subSlug && parentCategory
-      ? `${activeCategory.name} — ${parentCategory.name} | ShopVerse`
-      : `${activeCategory.name} | ShopVerse`
-    : 'Category | ShopVerse';
+      ? `${activeCategory.name} — ${parentCategory.name} | Drop-O-Shop`
+      : `${activeCategory.name} | Drop-O-Shop`
+    : 'Category | Drop-O-Shop';
 
   const pageDescription =
     activeCategory?.description ||
     activeCategory?.descriptor ||
-    'Browse curated products on ShopVerse.';
+    'Browse curated products on Drop-O-Shop.';
 
   const jsonLd = useMemo(() => {
     if (!parentCategory) return undefined;
@@ -289,8 +285,8 @@ export function CategoryDetailPage() {
               <ProductVisual
                 imageSrc={
                   subSlug
-                    ? getSubcategoryImage(subSlug, parentCategory.slug, activeCategory?.imageSrc)
-                    : getParentCategoryImage(parentCategory.slug, parentCategory.imageSrc)
+                    ? activeCategory?.imageSrc || parentCategory.imageSrc
+                    : parentCategory.imageSrc
                 }
                 visualType={activeCategory?.visualType || parentCategory.visualType}
                 alt={`${activeCategory?.name || parentCategory.name} category`}
@@ -316,7 +312,7 @@ export function CategoryDetailPage() {
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#151D1B]/90 border border-[#35413B] px-3 py-1 text-xs font-semibold text-[#D9E99A] backdrop-blur-sm">
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span>ShopVerse Department</span>
+                    <span>Drop-O-Shop Department</span>
                   </span>
                 )}
 
@@ -432,9 +428,9 @@ export function CategoryDetailPage() {
                         : 'bg-[#1E2925] border-[#35413B] hover:border-[#D9E99A]/60 hover:shadow-md hover:shadow-black/20',
                     )}
                   >
-                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#151D1B]">
+                    <div className="relative aspect-square w-full overflow-hidden bg-[#151D1B]">
                       <ProductVisual
-                        imageSrc={getSubcategoryImage(sub.slug, parentCategory.slug, sub.imageSrc)}
+                        imageSrc={sub.imageSrc || parentCategory.imageSrc}
                         visualType={sub.visualType || parentCategory.visualType}
                         alt={`${sub.name} subcategory`}
                         imageClassName="object-cover group-hover:scale-105 transition-transform duration-300"

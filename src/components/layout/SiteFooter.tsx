@@ -175,15 +175,15 @@ export function SiteFooter() {
               <div>
                 <p className="text-sv-muted/80 text-[11px]">Support Desk</p>
                 <a
-                  href="mailto:support@shopverse.store"
+                  href="mailto:support@droposhop.store"
                   className="font-medium text-sv-offwhite hover:text-sv-accent transition-colors break-words"
                 >
-                  support@shopverse.store
+                  support@droposhop.store
                 </a>
               </div>
               <div>
                 <p className="text-sv-muted/80 text-[11px]">Service Hours</p>
-                <p className="text-sv-muted">Monâ€“Sat, 9 AM â€“ 7 PM IST</p>
+                <p className="text-sv-muted">Mon–Sat, 9 AM – 7 PM IST</p>
               </div>
               <div>
                 <p className="text-sv-muted/80 text-[11px]">Fulfillment</p>
@@ -195,7 +195,7 @@ export function SiteFooter() {
 
         {/* Bottom Copyright & Payment Bar */}
         <div className="mt-10 flex flex-col gap-4 border-t border-sv-border-subtle pt-6 text-xs text-sv-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} ShopVerse. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Drop-O-Shop. All rights reserved.</p>
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-sv-muted mr-1">

@@ -114,7 +114,7 @@ export function HelpCenterPage() {
             <div className="space-y-2 max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full bg-sv-card px-3 py-1 text-xs font-medium text-sv-accent border border-sv-border-subtle">
                 <Headphones className="h-3.5 w-3.5" />
-                <span>{supportInfo?.storeName || 'ShopVerse'} Support</span>
+                <span>{supportInfo?.storeName || 'Drop-O-Shop'} Support</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold text-sv-offwhite">Help Center</h1>
               <p className="text-sm sm:text-base leading-relaxed text-sv-muted">

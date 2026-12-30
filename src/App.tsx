@@ -127,7 +127,7 @@ function AppShell() {
             element={
               <InfoPage
                 title="Privacy Policy"
-                description="ShopVerse protects customer account data, shipping addresses, and encrypted Razorpay payment sessions in compliance with applicable data protection standards."
+                description="Drop-O-Shop protects customer account data, shipping addresses, and encrypted Razorpay payment sessions in compliance with applicable data protection standards."
               />
             }
           />

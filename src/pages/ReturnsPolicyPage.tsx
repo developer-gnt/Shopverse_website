@@ -168,10 +168,10 @@ export function ReturnsPolicyPage() {
               <p className="text-xs leading-relaxed text-sv-muted">
                 Inspect your order upon delivery. If an item is defective, damaged, or incorrect, email{' '}
                 <a
-                  href={`mailto:${info?.supportEmail || 'support@shopverse.store'}`}
+                  href={`mailto:${info?.supportEmail || 'support@droposhop.store'}`}
                   className="text-sv-accent underline"
                 >
-                  {info?.supportEmail || 'support@shopverse.store'}
+                  {info?.supportEmail || 'support@droposhop.store'}
                 </a>{' '}
                 within 48 hours with unboxing photos so we can issue an immediate replacement or refund.
               </p>

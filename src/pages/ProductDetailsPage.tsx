@@ -275,7 +275,7 @@ export function ProductDetailsPage() {
   return (
     <main className="py-6 sm:py-10 pb-16">
       <SeoHead
-        title={`${product.title} | ${product.brand} | ShopVerse`}
+        title={`${product.title} | ${product.brand} | Drop-O-Shop`}
         description={product.subtitle || product.description}
         canonicalPath={`/product/${product.slug}`}
       />

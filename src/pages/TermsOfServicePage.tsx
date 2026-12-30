@@ -37,8 +37,8 @@ export function TermsOfServicePage() {
     queryFn: () => api.get('support/info').json<TermsInfoResponse>(),
   });
 
-  const storeName = info?.storeName || 'ShopVerse';
-  const legalEntity = info?.legalEntityName || 'ShopVerse Retail Pvt. Ltd.';
+  const storeName = info?.storeName || 'Drop-O-Shop';
+  const legalEntity = info?.legalEntityName || 'Drop-O-Shop Retail Pvt. Ltd.';
 
   return (
     <main className="py-8 sm:py-12">
@@ -182,10 +182,10 @@ export function TermsOfServicePage() {
               <p className="text-xs leading-relaxed text-sv-muted">
                 {legalEntity}&apos;s maximum liability for any order shall not exceed the total amount paid for that order. For legal or order inquiries, contact{' '}
                 <a
-                  href={`mailto:${info?.supportEmail || 'support@shopverse.store'}`}
+                  href={`mailto:${info?.supportEmail || 'support@droposhop.store'}`}
                   className="text-sv-accent underline"
                 >
-                  {info?.supportEmail || 'support@shopverse.store'}
+                  {info?.supportEmail || 'support@droposhop.store'}
                 </a>{' '}
                 or write to {info?.businessAddress || 'Bengaluru, Karnataka'}.
               </p>

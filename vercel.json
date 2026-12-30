@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "http://194.164.151.17:4100/api/:path*"
+      "destination": "https://shopverse-api.giganexustechnology.com/api/:path*"
     },
     {
       "source": "/uploads/:path*",
-      "destination": "http://194.164.151.17:4100/uploads/:path*"
+      "destination": "https://shopverse-api.giganexustechnology.com/uploads/:path*"
     },
     {
       "source": "/(.*)",
